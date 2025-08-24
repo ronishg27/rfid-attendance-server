@@ -15,16 +15,21 @@ func SeedSuperAdmin(query *my_queries.Query) {
 
 	aq := query.Admin
 
-	count, _ := aq.Where(aq.Role.Eq(string(public.SysAdmin))).Count()
+	count, err := aq.Where(aq.Role.Eq(string(public.SysAdmin))).Count()
+	if err != nil {
+		log.Println("Error checking for existing super admin:", err)
+		return
+	}
 	if count > 0 {
 		log.Println("Super admin already exists, skipping seed.")
 		return
 	}
 
-	err := godotenv.Load()
+	err = godotenv.Load()
 	utils.HandleError(err, true)
 
 	password := os.Getenv("SUPER_ADMIN_PASSWORD")
+	email := os.Getenv("SUPER_ADMIN_EMAIL")
 
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
@@ -33,7 +38,7 @@ func SeedSuperAdmin(query *my_queries.Query) {
 
 	admin := public.Admin{
 		Name:     "Super Admin",
-		Email:    "a@admin.com",
+		Email:    email,
 		Password: string(passwordHash),
 		Role:     public.SysAdmin,
 	}

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type AdminLevel string
@@ -20,10 +21,10 @@ type Admin struct {
 	Password       string     `gorm:"not null" json:"-"`
 	OrganizationID *uuid.UUID `gorm:"" json:"organization_id"`
 
-	Role      AdminLevel `gorm:"not null" json:"role"`
-	CreatedAt time.Time  `gorm:"autoCreateTime" json:"created_at"`
-	UpdatedAt time.Time  `gorm:"autoUpdateTime" json:"updated_at"`
-	DeletedAt *time.Time `gorm:"autoUpdateTime" json:"deleted_at"`
+	Role      AdminLevel     `gorm:"not null" json:"role"`
+	CreatedAt time.Time      `gorm:"autoCreateTime" json:"created_at"`
+	UpdatedAt time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
+	DeletedAt gorm.DeletedAt `gorm:"autoDeleteTime" json:"deleted_at"`
 
 	CreatedByID *uuid.UUID `json:"-"`
 	UpdatedByID *uuid.UUID `json:"-"`

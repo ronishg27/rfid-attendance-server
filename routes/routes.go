@@ -37,15 +37,19 @@ func SetupRoutes(r *gin.Engine, queries *db.Queries) {
 	auth := api.Group("/auth")
 	{
 		auth.POST("/login", handlers.AdminLoginHandler)
+		auth.POST("/logout", handlers.LogoutHandler)
 	}
 
 	// 🟢 Organizations (super_admin only)
 	orgs := api.Group("/organizations", middleware.JWTAuthMiddleware(), middleware.SuperAdminMiddleware())
 	{
-		orgs.POST("/", handlers.RegisterOrganizationHandler)           // create org
-		orgs.POST("/:org_id/admins", handlers.RegisterOrgAdminHandler) // add admin
-		// later: orgs.GET("", handlers.ListOrganizationsHandler)
+		orgs.POST("/", handlers.RegisterOrganizationHandler)        // create org
+		orgs.POST("/:org_id/admins", handlers.RegisterAdminHandler) // add admin
+		orgs.GET("", handlers.GetAllOrganizations)
+		orgs.GET("/:id", handlers.GetOrganizationByID)
 	}
+
+	api.DELETE("/db/reset", handlers.ResetDBHandler)
 
 	// 🟢 Tenant routes (org-admin)
 	// tenant := api.Group("",

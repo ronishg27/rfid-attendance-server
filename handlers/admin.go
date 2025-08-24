@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -10,6 +11,7 @@ import (
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
 	"github.com/ronishg27/rfid_attendance/utils"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 type OrgAdminReq struct {
@@ -19,9 +21,7 @@ type OrgAdminReq struct {
 }
 
 // post api/organization/:org-id/admin; sysadmin handler
-func RegisterOrgAdminHandler(c *gin.Context) {
-
-	queries := db.NewQueries(config.DB)
+func RegisterAdminHandler(c *gin.Context) {
 
 	var req OrgAdminReq
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -35,51 +35,46 @@ func RegisterOrgAdminHandler(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid organization ID"})
 		return
 	}
-	// find org based on org ID
-	orgQ := queries.Public.Organization
-	org, err := orgQ.
-		WithContext(c).
-		Where(orgQ.ID.Eq(orgID)).
-		First()
 
+	var admin *public.Admin
+	err = config.DB.Transaction(func(tx *gorm.DB) error {
+		q := db.NewQueries(tx)
+		// find org based on org ID
+		orgQ := q.Public.Organization
+
+		org, err := orgQ.WithContext(c).
+			Where(orgQ.ID.Eq(orgID)).
+			First()
+
+		if err != nil {
+			return fmt.Errorf("organization not found: %w", err) // rollback
+		}
+		hashed, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+
+		if err != nil {
+			return err // rollback
+		}
+
+		admin = &public.Admin{
+			Name:           req.Name,
+			Email:          req.Email,
+			Password:       string(hashed),
+			OrganizationID: &org.ID,
+			Role:           public.OrgAdmin,
+		}
+		aq := q.Public.Admin
+		if err := aq.WithContext(c).Save(admin); err != nil {
+			return fmt.Errorf("failed to create admin: %w", err) // rollback
+		}
+		return nil
+	})
+
+	// handle final result
 	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"message": "Organization not found", "error": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Transaction failed"})
 		return
 	}
 
-	// // switching schema
-	// tenantQ, err := queries.Tenant(config.DB, org.Schema+" ,public")
-	// if err != nil {
-	// 	c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to switch tenant schema"})
-	// 	return
-	// }
-	hashed, _ := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
-
-	admin := &public.Admin{
-		Name:           req.Name,
-		Email:          req.Email,
-		Password:       string(hashed),
-		OrganizationID: &org.ID,
-	}
-
-	aq := queries.Public.Admin
-	err = aq.WithContext(c).Save(admin)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Failed to register org admin"})
-		return
-	}
-
-	// admin.Organization = *org // setting organization details
-	// if err := tenantQ.Admin.WithContext(c).Create(admin); err != nil {
-	// 	c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
-	// 	return
-	// }
-
-	// creating admin_org map
-	// err = queries.Public.AdminOrganizationMapping.WithContext(c).Create()
-
-	// token := utils.GenerateJWT(admin.ID, "org_admin")
-	// c.SetCookie("auth_token", token, 3600, "/", "", false, true)
 	c.JSON(http.StatusCreated, gin.H{
 		"message": "Org admin created successfully",
 		"admin":   admin,
@@ -87,10 +82,9 @@ func RegisterOrgAdminHandler(c *gin.Context) {
 
 }
 
-// post api/organization/admin
+// post api/auth/login
 func AdminLoginHandler(c *gin.Context) {
 
-	// todo: add tenant id to the header, and create the auth token and set it to the cookies
 	var req struct {
 		Email    string `json:"email" binding:"required,email"`
 		Password string `json:"password" binding:"required,min=6"`
@@ -156,7 +150,10 @@ func AdminLoginHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "login successful", "admin": admin})
 }
 
-func OrgAdminLogoutHandler(c *gin.Context) {
+// post api/auth/logout
+func LogoutHandler(c *gin.Context) {
 	c.SetCookie("auth_token", "", -1, "/", "", false, true)
-	c.JSON(http.StatusOK, gin.H{"message": "logout successful"})
+	c.JSON(http.StatusOK, gin.H{"message": "logout successful",
+		"user_id": c.GetString("user_id"),
+	})
 }

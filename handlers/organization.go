@@ -26,7 +26,20 @@ func RegisterOrganizationHandler(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-	userId := (c.MustGet("userID").(uuid.UUID))
+
+	// userId, err := c.Get("user_id")
+	// if !err {
+	// 	c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+	// 	return
+	// }
+	// userIdUuid := userId.(uuid.UUID)
+
+	userId := utils.GetUserUuid(c)
+	if userId == uuid.Nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+
 	org := &public.Organization{
 		Name:        req.Name,
 		Email:       req.Email,
@@ -35,7 +48,7 @@ func RegisterOrganizationHandler(c *gin.Context) {
 	}
 
 	// ✅ Delegate schema creation + migration to ProvisionTenant
-	if err := db.ProvisionTenant(config.DB, org); err != nil {
+	if err := db.ProvisionTenant(config.DB, org, c); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
