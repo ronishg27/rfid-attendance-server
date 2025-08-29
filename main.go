@@ -8,7 +8,6 @@ import (
 )
 
 func main() {
-
 	config.InitDB()
 
 	r := gin.Default()

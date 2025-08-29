@@ -35,7 +35,7 @@ func newAdmin(db *gorm.DB, opts ...gen.DOOption) admin {
 	_admin.Role = field.NewString(tableName, "role")
 	_admin.CreatedAt = field.NewTime(tableName, "created_at")
 	_admin.UpdatedAt = field.NewTime(tableName, "updated_at")
-	_admin.DeletedAt = field.NewTime(tableName, "deleted_at")
+	_admin.DeletedAt = field.NewField(tableName, "deleted_at")
 	_admin.CreatedByID = field.NewField(tableName, "created_by_id")
 	_admin.UpdatedByID = field.NewField(tableName, "updated_by_id")
 	_admin.DeletedByID = field.NewField(tableName, "deleted_by_id")
@@ -57,7 +57,7 @@ type admin struct {
 	Role           field.String
 	CreatedAt      field.Time
 	UpdatedAt      field.Time
-	DeletedAt      field.Time
+	DeletedAt      field.Field
 	CreatedByID    field.Field
 	UpdatedByID    field.Field
 	DeletedByID    field.Field
@@ -85,7 +85,7 @@ func (a *admin) updateTableName(table string) *admin {
 	a.Role = field.NewString(table, "role")
 	a.CreatedAt = field.NewTime(table, "created_at")
 	a.UpdatedAt = field.NewTime(table, "updated_at")
-	a.DeletedAt = field.NewTime(table, "deleted_at")
+	a.DeletedAt = field.NewField(table, "deleted_at")
 	a.CreatedByID = field.NewField(table, "created_by_id")
 	a.UpdatedByID = field.NewField(table, "updated_by_id")
 	a.DeletedByID = field.NewField(table, "deleted_by_id")

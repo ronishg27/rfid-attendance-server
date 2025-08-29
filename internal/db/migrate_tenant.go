@@ -16,6 +16,23 @@ func ProvisionTenant(db *gorm.DB, org *public.Organization, ctx *gin.Context) er
 		q := NewQueries(tx)
 		oq := q.Public.Organization
 
+		// 0. check if org exists with same email or schema name
+		existingOrg, err := oq.WithContext(ctx).Where(
+			oq.Email.Eq(org.Email),
+		).Or(
+			oq.Schema.Eq(org.Schema),
+		).First()
+
+		if err != nil {
+			log.Printf("[ProvisionTenant] Failed to check if organization exists: %v", err)
+			return fmt.Errorf("failed to check if organization exists: %w", err)
+		}
+
+		if existingOrg != nil {
+			log.Printf("[ProvisionTenant] Organization already exists: %v", existingOrg)
+			return fmt.Errorf("organization already exists: %w", err)
+		}
+
 		// 1. Insert org into public.organizations
 		if err := oq.WithContext(ctx).Create(org); err != nil {
 			log.Printf("[ProvisionTenant] Failed to create organization: %v", err)

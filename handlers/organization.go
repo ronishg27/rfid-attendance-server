@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -9,15 +11,18 @@ import (
 	"github.com/ronishg27/rfid_attendance/internal/db"
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
 	"github.com/ronishg27/rfid_attendance/utils"
+	"gorm.io/gen"
+	"gorm.io/gorm"
 )
 
 type OrgReq struct {
-	Name  string `json:"name" binding:"required"`
-	Email string `json:"email" binding:"required,email"`
+	Name       string `json:"name" binding:"required"`
+	Email      string `json:"email" binding:"required,email"`
+	SchemaName string `json:"schema_name" binding:"required"`
 }
 
 // system admin endpoint
-func RegisterOrganizationHandler(c *gin.Context) {
+func SRegisterOrganizationHandler(c *gin.Context) {
 
 	// queries := c.MustGet("queries").(*db.Queries)
 
@@ -43,7 +48,7 @@ func RegisterOrganizationHandler(c *gin.Context) {
 	org := &public.Organization{
 		Name:        req.Name,
 		Email:       req.Email,
-		Schema:      utils.GetTenantName(req.Name),
+		Schema:      req.SchemaName,
 		CreatedById: &userId,
 	}
 
@@ -61,7 +66,7 @@ func RegisterOrganizationHandler(c *gin.Context) {
 }
 
 // system admin endpoint
-func GetAllOrganizations(c *gin.Context) {
+func SGetAllOrganizations(c *gin.Context) {
 	queries := db.NewQueries(config.DB)
 
 	orgs, err := queries.Public.Organization.WithContext(c).Find()
@@ -74,7 +79,7 @@ func GetAllOrganizations(c *gin.Context) {
 }
 
 // systemadmin endpoint
-func GetOrganizationByID(c *gin.Context) {
+func SGetOrganizationByID(c *gin.Context) {
 	queries := db.NewQueries(config.DB)
 
 	orgID, err := uuid.Parse(c.Param("id"))
@@ -105,4 +110,55 @@ func GetRespectiveOrganization(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"organization": org, "message": "Organization retrieved successfully"})
+}
+
+func UpdateOrganizationHandler(c *gin.Context) {
+	c.JSON(http.StatusNotImplemented, gin.H{"error": "Not implemented"})
+}
+
+func SDeleteOrganization(c *gin.Context) {
+	// create tx: first delete schema, and then organization
+
+	orgId := c.Param("id")
+	queries := db.NewQueries(config.DB)
+	oq := queries.Public.Organization
+
+	// 1. find org by id
+	org, err := oq.WithContext(c).Where(oq.ID.Eq(uuid.MustParse(orgId))).First()
+
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Organization not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	var result gen.ResultInfo
+	err = config.DB.Transaction(func(tx *gorm.DB) error {
+		queriesTx := db.NewQueries(tx)
+		oqTx := queriesTx.Public.Organization
+
+		// 2. Drop tenant schema
+		dropSQL := fmt.Sprintf("DROP SCHEMA IF EXISTS %q CASCADE", org.Schema)
+		if err := tx.Exec(dropSQL).Error; err != nil {
+			return err
+		}
+
+		// 3. delete org entry
+		result, err = oqTx.WithContext(c).Where(oqTx.ID.Eq(org.ID)).Delete()
+		if err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Failed to delete organization"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "Organization deleted successfully", "rows_affected": result.RowsAffected})
 }

@@ -21,7 +21,7 @@ type OrgAdminReq struct {
 }
 
 // post api/organization/:org-id/admin; sysadmin handler
-func RegisterAdminHandler(c *gin.Context) {
+func SRegisterAdminHandler(c *gin.Context) {
 
 	var req OrgAdminReq
 	if err := c.ShouldBindJSON(&req); err != nil {
