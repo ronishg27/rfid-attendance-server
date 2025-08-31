@@ -1,27 +1,34 @@
 package main
 
 import (
+	"log"
+
 	"github.com/gin-gonic/gin"
 	"github.com/ronishg27/rfid_attendance/config"
-	"github.com/ronishg27/rfid_attendance/internal/db"
 	"github.com/ronishg27/rfid_attendance/routes"
+	"github.com/ronishg27/rfid_attendance/utils"
 )
 
 func main() {
-	config.InitDB()
-
-	r := gin.Default()
-	queries := db.NewQueries(config.DB)
+	queries := config.LoadDatabase()
 
 	// seed initial data
-	config.SeedSuperAdmin(queries.Public)
+	config.SeedSuperAdmin(queries)
+
+	// setup organization name validation
+	if err := utils.RegisterValidators(); err != nil {
+		log.Fatalf("Validator setup error: %v", err)
+	}
+
+	app := routes.NewApp(queries)
+	r := gin.Default()
 
 	r.Use(func(c *gin.Context) {
 		c.Set("db", queries)
 		c.Next()
 	})
 
-	routes.SetupRoutes(r, queries)
+	routes.SetupRoutes(r, app)
 
 	err := r.Run(":3000")
 	if err != nil {

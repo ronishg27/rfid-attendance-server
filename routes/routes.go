@@ -4,57 +4,46 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/ronishg27/rfid_attendance/handlers"
-	"github.com/ronishg27/rfid_attendance/internal/db"
 	"github.com/ronishg27/rfid_attendance/internal/middleware"
 )
 
-// func SetupRoutes2(r *gin.Engine) {
-// apiRoutes := r.Group("/api")
-// adminRoutes := r.Group("/api/admin")
-// adminOrgRoutes := adminRoutes.Group("/org")
-
-// apiRoutes.POST("/scan", controllers.HandleRFIDScan)
-// apiRoutes.POST("/register", middleware.JWTAuthMiddleware(), controllers.RegisterUser)
-
-// adminRoutes.POST("/login", controllers.AdminSignIn)
-// adminRoutes.POST("/logout", middleware.JWTAuthMiddleware(), controllers.AdminLogout)
-
-// adminOrgRoutes.POST("/", middleware.JWTAuthMiddleware(), controllers.CreateOrganization)
-// adminOrgRoutes.GET("/", middleware.JWTAuthMiddleware(), controllers.GetAllOrganizations)
-// adminOrgRoutes.GET("/:orgID", middleware.JWTAuthMiddleware(), controllers.GetOrganization)
-// adminOrgRoutes.PUT("/:orgID", middleware.JWTAuthMiddleware(), controllers.UpdateOrganization)
-// adminOrgRoutes.DELETE("/:orgID", middleware.JWTAuthMiddleware(), controllers.DeleteOrganization)
-// }
-
-func SetupRoutes(r *gin.Engine, queries *db.Queries) {
+func SetupRoutes(r *gin.Engine, app *App) {
 	api := r.Group("/api")
-
 	// 🟢 Health
 	api.GET("/ping", func(c *gin.Context) {
 		c.JSON(200, gin.H{"message": "pong"})
 	})
 
 	// rfid scan
-	api.POST("/scan", handlers.HandleRFIDScan)
+	api.POST("/scan", handlers.HandleRFIDScan(app.Queries))
 
 	// 🟢 Auth
 	auth := api.Group("/auth")
 	{
-		auth.POST("/login", handlers.AdminLoginHandler)
-		auth.POST("/logout", handlers.LogoutHandler)
+		auth.POST("/login", handlers.AdminLoginHandler(app.Queries))
+		auth.POST("/logout", middleware.JWTAuthMiddleware(), handlers.LogoutHandler())
 	}
+
+	api.POST("/organizations", middleware.JWTAuthMiddleware(), handlers.RegisterOrganizationHandler(app.Queries))
 
 	// 🟢 Organizations (super_admin only)
 	orgs := api.Group("/organizations", middleware.JWTAuthMiddleware(), middleware.SuperAdminMiddleware())
 	{
-		orgs.POST("/", handlers.SRegisterOrganizationHandler)        // create org
-		orgs.POST("/:org_id/admins", handlers.SRegisterAdminHandler) // add admin
-		orgs.GET("", handlers.SGetAllOrganizations)
-		orgs.GET("/:id", handlers.SGetOrganizationByID)
-		orgs.DELETE("/:id", handlers.SDeleteOrganization)
+		// orgs.POST("/", handlers.RegisterOrganizationHandler)      // create org
+		orgs.POST("/:org_id/admins", handlers.RegisterAdminHandler(app.Queries, app.AdminRepo)) // add admin
+		orgs.GET("/", handlers.GetAllOrganizations(app.Queries))
+		orgs.GET("/:org_id", handlers.GetOrganizationByID(app.Queries))
+		orgs.DELETE("/:org_id", handlers.DeleteOrganization(app.Queries))
 	}
 
-	api.DELETE("/db/reset", handlers.ResetDBHandler)
+	tenantRoutes := api.Group("/organization", middleware.JWTAuthMiddleware(), middleware.TenantMiddleware(app.Queries))
+	{
+		tenantRoutes.GET("/", handlers.GetRespectiveOrganization(app.Queries))
+		tenantRoutes.PUT("/", handlers.UpdateOrganizationHandler(app.Queries))
+		tenantRoutes.GET("/admins", handlers.GetAllOrgAdmins(app.Queries))
+	}
+
+	api.DELETE("/db/reset", handlers.ResetDBHandler(app.Queries))
 
 	// 🟢 Tenant routes (org-admin)
 	// tenant := api.Group("",

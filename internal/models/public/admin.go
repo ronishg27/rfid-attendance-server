@@ -19,14 +19,14 @@ type Admin struct {
 	Name           string     `gorm:"not null" json:"name"`
 	Email          string     `gorm:"uniqueIndex;not null" json:"email"`
 	Password       string     `gorm:"not null" json:"-"`
-	OrganizationID *uuid.UUID `gorm:"" json:"organization_id"`
+	OrganizationID *uuid.UUID `gorm:"type:uuid;index" json:"organization_id"`
 
 	Role      AdminLevel     `gorm:"not null" json:"role"`
 	CreatedAt time.Time      `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
 	DeletedAt gorm.DeletedAt `gorm:"autoDeleteTime" json:"deleted_at"`
 
-	CreatedByID *uuid.UUID `json:"-"`
-	UpdatedByID *uuid.UUID `json:"-"`
-	DeletedByID *uuid.UUID `json:"-"`
+	CreatedByID *uuid.UUID `gorm:"type:uuid;index" json:"-"`
+	UpdatedByID *uuid.UUID `gorm:"type:uuid;index" json:"-"`
+	DeletedByID *uuid.UUID `gorm:"type:uuid;index" json:"-"`
 }

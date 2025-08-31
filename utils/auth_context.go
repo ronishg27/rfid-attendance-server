@@ -1,6 +1,7 @@
 package utils
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -26,8 +27,9 @@ func GetUserID(c *gin.Context) string {
 
 func GetUserUuid(c *gin.Context) uuid.UUID {
 	if userID, ok := c.Get("user_id"); ok {
-		if id, ok := userID.(uuid.UUID); ok {
-
+		log.Println(userID)
+		if id, err := uuid.Parse(userID.(string)); err == nil {
+			log.Println(id)
 			return id
 		}
 	}

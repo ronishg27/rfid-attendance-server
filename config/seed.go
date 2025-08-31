@@ -5,15 +5,15 @@ import (
 	"os"
 
 	"github.com/joho/godotenv"
+	"github.com/ronishg27/rfid_attendance/internal/db"
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
-	"github.com/ronishg27/rfid_attendance/internal/my_queries"
 	"github.com/ronishg27/rfid_attendance/utils"
 	"golang.org/x/crypto/bcrypt"
 )
 
-func SeedSuperAdmin(query *my_queries.Query) {
+func SeedSuperAdmin(queries *db.Queries) {
 
-	aq := query.Admin
+	aq := queries.Public.Admin
 
 	count, err := aq.Where(aq.Role.Eq(string(public.SysAdmin))).Count()
 	if err != nil {

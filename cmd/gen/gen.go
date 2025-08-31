@@ -35,9 +35,9 @@ func main() {
 
 	// register public schema models
 	g.ApplyBasic(
+		new(public.Admin),
 		new(public.Organization),
 		new(public.ActionLog),
-		new(public.Admin),
 	)
 
 	// register tenant schema models
@@ -54,10 +54,11 @@ func main() {
 	log.Println("✅ Query code generated successfully")
 
 	log.Println("Migrating the public schema")
+	db.Exec("SET search_path TO public")
 	if err := db.AutoMigrate(
+		&public.Admin{},
 		&public.Organization{},
 		&public.ActionLog{},
-		&public.Admin{},
 	); err != nil {
 		log.Fatalf("Failed to migrate public schema: %v", err)
 	}

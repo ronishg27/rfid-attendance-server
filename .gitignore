@@ -1,1 +1,5 @@
 .env
+./todo.md
+./dockerfile.txt
+todo*.*
+dockfile*.*

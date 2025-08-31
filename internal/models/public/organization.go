@@ -9,7 +9,7 @@ import (
 
 type Organization struct {
 	ID          uuid.UUID      `gorm:"primaryKey;type:uuid;default:gen_random_uuid()" json:"id"`
-	Name        string         `gorm:"not null" json:"name"`
+	Name        string         `gorm:"type:varchar(100);not null" json:"name"`
 	Email       string         `gorm:"uniqueIndex;not null" json:"email"`
 	Phone       string         `json:"phone"`
 	Address     string         `json:"address"`
@@ -17,11 +17,11 @@ type Organization struct {
 	CreatedAt   time.Time      `gorm:"autoCreateTime" json:"created_at"`
 	UpdatedAt   time.Time      `gorm:"autoUpdateTime" json:"updated_at"`
 	DeletedAt   gorm.DeletedAt `gorm:"autoDeleteTime" json:"deleted_at"`
-	CreatedById *uuid.UUID     `json:"-" gorm:"index;constraint:OnUpdate:CASCADE,OnDelete:SET NULL"`
-	UpdatedById *uuid.UUID     `json:"-" gorm:"index;constraint:OnUpdate:CASCADE,OnDelete:SET NULL"`
-	DeletedById *uuid.UUID     `json:"-" gorm:"index;constraint:OnUpdate:CASCADE,OnDelete:SET NULL"`
+	CreatedById *uuid.UUID     `gorm:"type:uuid;index" json:"-"`
+	UpdatedById *uuid.UUID     `gorm:"type:uuid;index" json:"-"`
+	DeletedById *uuid.UUID     `gorm:"type:uuid;index" json:"-"`
 
-	CreatedBy Admin `json:"created_by,omitempty"`
-	UpdatedBy Admin `json:"updated_by,omitempty"`
-	DeletedBy Admin `json:"deleted_by,omitempty"`
+	CreatedBy *Admin `gorm:"foreignKey:CreatedById;references:ID" json:"created_by,omitempty"`
+	UpdatedBy *Admin `gorm:"foreignKey:UpdatedById;references:ID" json:"updated_by,omitempty"`
+	DeletedBy *Admin `gorm:"foreignKey:DeletedById;references:ID" json:"deleted_by,omitempty"`
 }

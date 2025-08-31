@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// GetTenantName converts an organization name into a valid tenant schema name like "tenant_x"
-func GetTenantName(orgName string) string {
+// SanitizeTenantName converts an organization name into a valid tenant schema name like "tenant_x"
+func SanitizeTenantName(orgName string) string {
 	// Convert to lowercase
 	lower := strings.ToLower(orgName)
 

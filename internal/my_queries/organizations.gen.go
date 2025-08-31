@@ -35,23 +35,23 @@ func newOrganization(db *gorm.DB, opts ...gen.DOOption) organization {
 	_organization.Schema = field.NewString(tableName, "schema")
 	_organization.CreatedAt = field.NewTime(tableName, "created_at")
 	_organization.UpdatedAt = field.NewTime(tableName, "updated_at")
-	_organization.DeletedAt = field.NewTime(tableName, "deleted_at")
+	_organization.DeletedAt = field.NewField(tableName, "deleted_at")
 	_organization.CreatedById = field.NewField(tableName, "created_by_id")
 	_organization.UpdatedById = field.NewField(tableName, "updated_by_id")
 	_organization.DeletedById = field.NewField(tableName, "deleted_by_id")
-	_organization.CreatedBy = organizationHasOneCreatedBy{
+	_organization.CreatedBy = organizationBelongsToCreatedBy{
 		db: db.Session(&gorm.Session{}),
 
 		RelationField: field.NewRelation("CreatedBy", "public.Admin"),
 	}
 
-	_organization.UpdatedBy = organizationHasOneUpdatedBy{
+	_organization.UpdatedBy = organizationBelongsToUpdatedBy{
 		db: db.Session(&gorm.Session{}),
 
 		RelationField: field.NewRelation("UpdatedBy", "public.Admin"),
 	}
 
-	_organization.DeletedBy = organizationHasOneDeletedBy{
+	_organization.DeletedBy = organizationBelongsToDeletedBy{
 		db: db.Session(&gorm.Session{}),
 
 		RelationField: field.NewRelation("DeletedBy", "public.Admin"),
@@ -74,15 +74,15 @@ type organization struct {
 	Schema      field.String
 	CreatedAt   field.Time
 	UpdatedAt   field.Time
-	DeletedAt   field.Time
+	DeletedAt   field.Field
 	CreatedById field.Field
 	UpdatedById field.Field
 	DeletedById field.Field
-	CreatedBy   organizationHasOneCreatedBy
+	CreatedBy   organizationBelongsToCreatedBy
 
-	UpdatedBy organizationHasOneUpdatedBy
+	UpdatedBy organizationBelongsToUpdatedBy
 
-	DeletedBy organizationHasOneDeletedBy
+	DeletedBy organizationBelongsToDeletedBy
 
 	fieldMap map[string]field.Expr
 }
@@ -107,7 +107,7 @@ func (o *organization) updateTableName(table string) *organization {
 	o.Schema = field.NewString(table, "schema")
 	o.CreatedAt = field.NewTime(table, "created_at")
 	o.UpdatedAt = field.NewTime(table, "updated_at")
-	o.DeletedAt = field.NewTime(table, "deleted_at")
+	o.DeletedAt = field.NewField(table, "deleted_at")
 	o.CreatedById = field.NewField(table, "created_by_id")
 	o.UpdatedById = field.NewField(table, "updated_by_id")
 	o.DeletedById = field.NewField(table, "deleted_by_id")
@@ -162,13 +162,13 @@ func (o organization) replaceDB(db *gorm.DB) organization {
 	return o
 }
 
-type organizationHasOneCreatedBy struct {
+type organizationBelongsToCreatedBy struct {
 	db *gorm.DB
 
 	field.RelationField
 }
 
-func (a organizationHasOneCreatedBy) Where(conds ...field.Expr) *organizationHasOneCreatedBy {
+func (a organizationBelongsToCreatedBy) Where(conds ...field.Expr) *organizationBelongsToCreatedBy {
 	if len(conds) == 0 {
 		return &a
 	}
@@ -181,32 +181,32 @@ func (a organizationHasOneCreatedBy) Where(conds ...field.Expr) *organizationHas
 	return &a
 }
 
-func (a organizationHasOneCreatedBy) WithContext(ctx context.Context) *organizationHasOneCreatedBy {
+func (a organizationBelongsToCreatedBy) WithContext(ctx context.Context) *organizationBelongsToCreatedBy {
 	a.db = a.db.WithContext(ctx)
 	return &a
 }
 
-func (a organizationHasOneCreatedBy) Session(session *gorm.Session) *organizationHasOneCreatedBy {
+func (a organizationBelongsToCreatedBy) Session(session *gorm.Session) *organizationBelongsToCreatedBy {
 	a.db = a.db.Session(session)
 	return &a
 }
 
-func (a organizationHasOneCreatedBy) Model(m *public.Organization) *organizationHasOneCreatedByTx {
-	return &organizationHasOneCreatedByTx{a.db.Model(m).Association(a.Name())}
+func (a organizationBelongsToCreatedBy) Model(m *public.Organization) *organizationBelongsToCreatedByTx {
+	return &organizationBelongsToCreatedByTx{a.db.Model(m).Association(a.Name())}
 }
 
-func (a organizationHasOneCreatedBy) Unscoped() *organizationHasOneCreatedBy {
+func (a organizationBelongsToCreatedBy) Unscoped() *organizationBelongsToCreatedBy {
 	a.db = a.db.Unscoped()
 	return &a
 }
 
-type organizationHasOneCreatedByTx struct{ tx *gorm.Association }
+type organizationBelongsToCreatedByTx struct{ tx *gorm.Association }
 
-func (a organizationHasOneCreatedByTx) Find() (result *public.Admin, err error) {
+func (a organizationBelongsToCreatedByTx) Find() (result *public.Admin, err error) {
 	return result, a.tx.Find(&result)
 }
 
-func (a organizationHasOneCreatedByTx) Append(values ...*public.Admin) (err error) {
+func (a organizationBelongsToCreatedByTx) Append(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -214,7 +214,7 @@ func (a organizationHasOneCreatedByTx) Append(values ...*public.Admin) (err erro
 	return a.tx.Append(targetValues...)
 }
 
-func (a organizationHasOneCreatedByTx) Replace(values ...*public.Admin) (err error) {
+func (a organizationBelongsToCreatedByTx) Replace(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -222,7 +222,7 @@ func (a organizationHasOneCreatedByTx) Replace(values ...*public.Admin) (err err
 	return a.tx.Replace(targetValues...)
 }
 
-func (a organizationHasOneCreatedByTx) Delete(values ...*public.Admin) (err error) {
+func (a organizationBelongsToCreatedByTx) Delete(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -230,26 +230,26 @@ func (a organizationHasOneCreatedByTx) Delete(values ...*public.Admin) (err erro
 	return a.tx.Delete(targetValues...)
 }
 
-func (a organizationHasOneCreatedByTx) Clear() error {
+func (a organizationBelongsToCreatedByTx) Clear() error {
 	return a.tx.Clear()
 }
 
-func (a organizationHasOneCreatedByTx) Count() int64 {
+func (a organizationBelongsToCreatedByTx) Count() int64 {
 	return a.tx.Count()
 }
 
-func (a organizationHasOneCreatedByTx) Unscoped() *organizationHasOneCreatedByTx {
+func (a organizationBelongsToCreatedByTx) Unscoped() *organizationBelongsToCreatedByTx {
 	a.tx = a.tx.Unscoped()
 	return &a
 }
 
-type organizationHasOneUpdatedBy struct {
+type organizationBelongsToUpdatedBy struct {
 	db *gorm.DB
 
 	field.RelationField
 }
 
-func (a organizationHasOneUpdatedBy) Where(conds ...field.Expr) *organizationHasOneUpdatedBy {
+func (a organizationBelongsToUpdatedBy) Where(conds ...field.Expr) *organizationBelongsToUpdatedBy {
 	if len(conds) == 0 {
 		return &a
 	}
@@ -262,32 +262,32 @@ func (a organizationHasOneUpdatedBy) Where(conds ...field.Expr) *organizationHas
 	return &a
 }
 
-func (a organizationHasOneUpdatedBy) WithContext(ctx context.Context) *organizationHasOneUpdatedBy {
+func (a organizationBelongsToUpdatedBy) WithContext(ctx context.Context) *organizationBelongsToUpdatedBy {
 	a.db = a.db.WithContext(ctx)
 	return &a
 }
 
-func (a organizationHasOneUpdatedBy) Session(session *gorm.Session) *organizationHasOneUpdatedBy {
+func (a organizationBelongsToUpdatedBy) Session(session *gorm.Session) *organizationBelongsToUpdatedBy {
 	a.db = a.db.Session(session)
 	return &a
 }
 
-func (a organizationHasOneUpdatedBy) Model(m *public.Organization) *organizationHasOneUpdatedByTx {
-	return &organizationHasOneUpdatedByTx{a.db.Model(m).Association(a.Name())}
+func (a organizationBelongsToUpdatedBy) Model(m *public.Organization) *organizationBelongsToUpdatedByTx {
+	return &organizationBelongsToUpdatedByTx{a.db.Model(m).Association(a.Name())}
 }
 
-func (a organizationHasOneUpdatedBy) Unscoped() *organizationHasOneUpdatedBy {
+func (a organizationBelongsToUpdatedBy) Unscoped() *organizationBelongsToUpdatedBy {
 	a.db = a.db.Unscoped()
 	return &a
 }
 
-type organizationHasOneUpdatedByTx struct{ tx *gorm.Association }
+type organizationBelongsToUpdatedByTx struct{ tx *gorm.Association }
 
-func (a organizationHasOneUpdatedByTx) Find() (result *public.Admin, err error) {
+func (a organizationBelongsToUpdatedByTx) Find() (result *public.Admin, err error) {
 	return result, a.tx.Find(&result)
 }
 
-func (a organizationHasOneUpdatedByTx) Append(values ...*public.Admin) (err error) {
+func (a organizationBelongsToUpdatedByTx) Append(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -295,7 +295,7 @@ func (a organizationHasOneUpdatedByTx) Append(values ...*public.Admin) (err erro
 	return a.tx.Append(targetValues...)
 }
 
-func (a organizationHasOneUpdatedByTx) Replace(values ...*public.Admin) (err error) {
+func (a organizationBelongsToUpdatedByTx) Replace(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -303,7 +303,7 @@ func (a organizationHasOneUpdatedByTx) Replace(values ...*public.Admin) (err err
 	return a.tx.Replace(targetValues...)
 }
 
-func (a organizationHasOneUpdatedByTx) Delete(values ...*public.Admin) (err error) {
+func (a organizationBelongsToUpdatedByTx) Delete(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -311,26 +311,26 @@ func (a organizationHasOneUpdatedByTx) Delete(values ...*public.Admin) (err erro
 	return a.tx.Delete(targetValues...)
 }
 
-func (a organizationHasOneUpdatedByTx) Clear() error {
+func (a organizationBelongsToUpdatedByTx) Clear() error {
 	return a.tx.Clear()
 }
 
-func (a organizationHasOneUpdatedByTx) Count() int64 {
+func (a organizationBelongsToUpdatedByTx) Count() int64 {
 	return a.tx.Count()
 }
 
-func (a organizationHasOneUpdatedByTx) Unscoped() *organizationHasOneUpdatedByTx {
+func (a organizationBelongsToUpdatedByTx) Unscoped() *organizationBelongsToUpdatedByTx {
 	a.tx = a.tx.Unscoped()
 	return &a
 }
 
-type organizationHasOneDeletedBy struct {
+type organizationBelongsToDeletedBy struct {
 	db *gorm.DB
 
 	field.RelationField
 }
 
-func (a organizationHasOneDeletedBy) Where(conds ...field.Expr) *organizationHasOneDeletedBy {
+func (a organizationBelongsToDeletedBy) Where(conds ...field.Expr) *organizationBelongsToDeletedBy {
 	if len(conds) == 0 {
 		return &a
 	}
@@ -343,32 +343,32 @@ func (a organizationHasOneDeletedBy) Where(conds ...field.Expr) *organizationHas
 	return &a
 }
 
-func (a organizationHasOneDeletedBy) WithContext(ctx context.Context) *organizationHasOneDeletedBy {
+func (a organizationBelongsToDeletedBy) WithContext(ctx context.Context) *organizationBelongsToDeletedBy {
 	a.db = a.db.WithContext(ctx)
 	return &a
 }
 
-func (a organizationHasOneDeletedBy) Session(session *gorm.Session) *organizationHasOneDeletedBy {
+func (a organizationBelongsToDeletedBy) Session(session *gorm.Session) *organizationBelongsToDeletedBy {
 	a.db = a.db.Session(session)
 	return &a
 }
 
-func (a organizationHasOneDeletedBy) Model(m *public.Organization) *organizationHasOneDeletedByTx {
-	return &organizationHasOneDeletedByTx{a.db.Model(m).Association(a.Name())}
+func (a organizationBelongsToDeletedBy) Model(m *public.Organization) *organizationBelongsToDeletedByTx {
+	return &organizationBelongsToDeletedByTx{a.db.Model(m).Association(a.Name())}
 }
 
-func (a organizationHasOneDeletedBy) Unscoped() *organizationHasOneDeletedBy {
+func (a organizationBelongsToDeletedBy) Unscoped() *organizationBelongsToDeletedBy {
 	a.db = a.db.Unscoped()
 	return &a
 }
 
-type organizationHasOneDeletedByTx struct{ tx *gorm.Association }
+type organizationBelongsToDeletedByTx struct{ tx *gorm.Association }
 
-func (a organizationHasOneDeletedByTx) Find() (result *public.Admin, err error) {
+func (a organizationBelongsToDeletedByTx) Find() (result *public.Admin, err error) {
 	return result, a.tx.Find(&result)
 }
 
-func (a organizationHasOneDeletedByTx) Append(values ...*public.Admin) (err error) {
+func (a organizationBelongsToDeletedByTx) Append(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -376,7 +376,7 @@ func (a organizationHasOneDeletedByTx) Append(values ...*public.Admin) (err erro
 	return a.tx.Append(targetValues...)
 }
 
-func (a organizationHasOneDeletedByTx) Replace(values ...*public.Admin) (err error) {
+func (a organizationBelongsToDeletedByTx) Replace(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -384,7 +384,7 @@ func (a organizationHasOneDeletedByTx) Replace(values ...*public.Admin) (err err
 	return a.tx.Replace(targetValues...)
 }
 
-func (a organizationHasOneDeletedByTx) Delete(values ...*public.Admin) (err error) {
+func (a organizationBelongsToDeletedByTx) Delete(values ...*public.Admin) (err error) {
 	targetValues := make([]interface{}, len(values))
 	for i, v := range values {
 		targetValues[i] = v
@@ -392,15 +392,15 @@ func (a organizationHasOneDeletedByTx) Delete(values ...*public.Admin) (err erro
 	return a.tx.Delete(targetValues...)
 }
 
-func (a organizationHasOneDeletedByTx) Clear() error {
+func (a organizationBelongsToDeletedByTx) Clear() error {
 	return a.tx.Clear()
 }
 
-func (a organizationHasOneDeletedByTx) Count() int64 {
+func (a organizationBelongsToDeletedByTx) Count() int64 {
 	return a.tx.Count()
 }
 
-func (a organizationHasOneDeletedByTx) Unscoped() *organizationHasOneDeletedByTx {
+func (a organizationBelongsToDeletedByTx) Unscoped() *organizationBelongsToDeletedByTx {
 	a.tx = a.tx.Unscoped()
 	return &a
 }

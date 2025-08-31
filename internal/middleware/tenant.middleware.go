@@ -1,11 +1,11 @@
 package middleware
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
-	"github.com/ronishg27/rfid_attendance/config"
 	"github.com/ronishg27/rfid_attendance/internal/db"
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
 )
@@ -13,32 +13,61 @@ import (
 // TenantMiddleware injects tenant-specific queries into context
 func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 	return func(c *gin.Context) {
+
 		adminRole, _ := c.Get("role")
-		tenantID := c.GetHeader("X-Tenant-ID")
-
-		if adminRole == public.SysAdmin {
-			c.Set("admin", true)
-			c.Next()
-			return
-		}
-
-		if tenantID == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "X-Tenant-ID header required"})
+		roleStr, ok := adminRole.(string)
+		if !ok {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Invalid role type"})
 			c.Abort()
 			return
 		}
+		// tenantID := c.GetHeader("X-Tenant-ID")
+		var tenantID string
+
+		if roleStr == string(public.SysAdmin) {
+			tenantID = c.Query("orgId")
+			log.Println(tenantID)
+			if tenantID == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "orgId query parameter is required for system admin"})
+				c.Abort()
+				return
+			}
+		} else {
+			tenantID = c.GetHeader("X-Tenant-ID")
+			if tenantID == "" {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "X-Tenant-ID header required"})
+				c.Abort()
+				return
+			}
+		}
+
+		// if tenantID == "" {
+		// 	// check if the user is admin
+		// 	if adminRole == string(public.SysAdmin) {
+		// 		c.Set(string(public.SysAdmin), true)
+
+		// 	} else {
+		// 		c.JSON(http.StatusBadRequest, gin.H{"error": "X-Tenant-ID header required"})
+		// 		c.Abort()
+		// 		return
+		// 	}
+		// }
 
 		tenantIDParsed, err := uuid.Parse(tenantID)
 		if err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid X-Tenant-ID"})
+			if roleStr == string(public.SysAdmin) {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid org_id"})
+			} else {
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid X-Tenant-ID"})
+			}
 			c.Abort()
 			return
 		}
-		// tenantID = tenantIDParsed.String()
 
+		oq := queries.Public.Organization
 		// Look up tenant schema
-		org, err := queries.Public.Organization.WithContext(c).
-			Where(queries.Public.Organization.ID.Eq(tenantIDParsed)).
+		org, err := oq.WithContext(c).
+			Where(oq.ID.Eq(tenantIDParsed)).
 			First()
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "tenant not found"})
@@ -47,7 +76,7 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 		}
 
 		// Create tenant query object
-		tenantQ, err := queries.Tenant(config.DB, org.Schema)
+		tenantQ, err := queries.Tenant(queries.DB, org.Schema)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to set tenant schema"})
 			c.Abort()
@@ -56,7 +85,9 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 
 		// Inject into context
 		c.Set("tenantQ", tenantQ)
+		c.Set("tenantID", org.ID)
 		c.Set("tenantSchema", org.Schema)
+		log.Println(org.ID)
 
 		c.Next()
 	}
