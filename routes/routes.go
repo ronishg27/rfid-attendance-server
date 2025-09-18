@@ -20,7 +20,7 @@ func SetupRoutes(r *gin.Engine, app *App) {
 	// 🟢 Auth
 	auth := api.Group("/auth")
 	{
-		auth.POST("/login", handlers.AdminLoginHandler(app.Queries))
+		auth.POST("/login", handlers.AdminLoginHandler(app.Queries, app.AuthService))
 		auth.POST("/logout", middleware.JWTAuthMiddleware(), handlers.LogoutHandler())
 	}
 

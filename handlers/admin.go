@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/ronishg27/rfid_attendance/internal/db"
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
+	"github.com/ronishg27/rfid_attendance/internal/services"
 	"github.com/ronishg27/rfid_attendance/repo"
 	"github.com/ronishg27/rfid_attendance/utils"
 	"golang.org/x/crypto/bcrypt"
@@ -71,7 +72,7 @@ func RegisterAdminHandler(queries *db.Queries, adminRepo repo.AdminRepository) g
 }
 
 // post api/auth/login
-func AdminLoginHandler(queries *db.Queries) gin.HandlerFunc {
+func AdminLoginHandler(queries *db.Queries, authService services.AuthService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var req struct {
 			Email    string `json:"email" binding:"required,email"`
@@ -98,14 +99,14 @@ func AdminLoginHandler(queries *db.Queries) gin.HandlerFunc {
 			return
 		}
 
-		token := utils.GenerateJWT(admin.ID, admin.Role)
+		token, _ := utils.GenerateJWT(admin.ID, admin.Role)
 		c.SetCookie(
 			"auth_token", // cookie name
 			token,        // your JWT token
 			3600,         // max age in seconds (e.g., 1 hour)
 			"/",          // path
 			"",           // domain (empty means current domain)
-			true,         // secure (HTTPS only)
+			false,        // secure (HTTPS only)
 			true,         // HttpOnly (no JavaScript access)
 		)
 

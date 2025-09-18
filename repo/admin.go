@@ -15,6 +15,8 @@ import (
 // This allows us to swap implementations (e.g., for testing) easily.
 type AdminRepository interface {
 	CreateOrgAdmin(ctx context.Context, queries *db.Queries, orgUUID uuid.UUID, req OrgAdminCreateRequest) (*public.Admin, error)
+	GetAdminByEmail(ctx context.Context, queries *db.Queries, email string) (*public.Admin, error)
+	GetAdminByUUID(ctx context.Context, queries *db.Queries, id uuid.UUID) (*public.Admin, error)
 }
 
 // adminRepo is the concrete implementation that talks to the database.
@@ -74,4 +76,12 @@ func (r *adminRepo) CreateOrgAdmin(ctx context.Context, queries *db.Queries, org
 		return nil, err // Return the error to be handled by the caller
 	}
 	return admin, nil
+}
+
+func (r *adminRepo) GetAdminByEmail(ctx context.Context, queries *db.Queries, email string) (*public.Admin, error) {
+	return queries.Public.Admin.WithContext(ctx).Where(queries.Public.Admin.Email.Eq(email)).First()
+}
+
+func (r *adminRepo) GetAdminByUUID(ctx context.Context, queries *db.Queries, uuid uuid.UUID) (*public.Admin, error) {
+	return queries.Public.Admin.WithContext(ctx).Where(queries.Public.Admin.ID.Eq(uuid)).First()
 }

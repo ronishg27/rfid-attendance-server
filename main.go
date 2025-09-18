@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 
+	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/ronishg27/rfid_attendance/config"
 	"github.com/ronishg27/rfid_attendance/routes"
@@ -22,6 +23,16 @@ func main() {
 
 	app := routes.NewApp(queries)
 	r := gin.Default()
+
+	r.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{"http://localhost:5174"},                   // list of allowed origins
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE"},            // allowed HTTP methods
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"}, // allowed headers
+		ExposeHeaders:    []string{"Content-Length", "Authorization"},         // expose headers
+		AllowCredentials: true,                                                // whether to allow credentials (cookies, authorization headers, etc.)
+	}))
+
+	// r.Use(cors.Default())
 
 	r.Use(func(c *gin.Context) {
 		c.Set("db", queries)
