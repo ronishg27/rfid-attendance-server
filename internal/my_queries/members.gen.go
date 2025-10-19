@@ -28,7 +28,7 @@ func newMember(db *gorm.DB, opts ...gen.DOOption) member {
 
 	tableName := _member.memberDo.TableName()
 	_member.ALL = field.NewAsterisk(tableName)
-	_member.ID = field.NewString(tableName, "id")
+	_member.ID = field.NewField(tableName, "id")
 	_member.Name = field.NewString(tableName, "name")
 	_member.Email = field.NewString(tableName, "email")
 	_member.RFIDUID = field.NewString(tableName, "rf_id_uid")
@@ -42,9 +42,9 @@ func newMember(db *gorm.DB, opts ...gen.DOOption) member {
 	_member.CreatedAt = field.NewTime(tableName, "created_at")
 	_member.UpdatedAt = field.NewTime(tableName, "updated_at")
 	_member.DeletedAt = field.NewTime(tableName, "deleted_at")
-	_member.CreatedByID = field.NewString(tableName, "created_by_id")
-	_member.UpdatedByID = field.NewString(tableName, "updated_by_id")
-	_member.DeletedByID = field.NewString(tableName, "deleted_by_id")
+	_member.CreatedById = field.NewField(tableName, "created_by_id")
+	_member.UpdatedById = field.NewField(tableName, "updated_by_id")
+	_member.DeletedById = field.NewField(tableName, "deleted_by_id")
 	_member.CreatedBy = memberBelongsToCreatedBy{
 		db: db.Session(&gorm.Session{}),
 
@@ -72,7 +72,7 @@ type member struct {
 	memberDo
 
 	ALL              field.Asterisk
-	ID               field.String
+	ID               field.Field
 	Name             field.String
 	Email            field.String
 	RFIDUID          field.String
@@ -86,9 +86,9 @@ type member struct {
 	CreatedAt        field.Time
 	UpdatedAt        field.Time
 	DeletedAt        field.Time
-	CreatedByID      field.String
-	UpdatedByID      field.String
-	DeletedByID      field.String
+	CreatedById      field.Field
+	UpdatedById      field.Field
+	DeletedById      field.Field
 	CreatedBy        memberBelongsToCreatedBy
 
 	UpdatedBy memberBelongsToUpdatedBy
@@ -110,7 +110,7 @@ func (m member) As(alias string) *member {
 
 func (m *member) updateTableName(table string) *member {
 	m.ALL = field.NewAsterisk(table)
-	m.ID = field.NewString(table, "id")
+	m.ID = field.NewField(table, "id")
 	m.Name = field.NewString(table, "name")
 	m.Email = field.NewString(table, "email")
 	m.RFIDUID = field.NewString(table, "rf_id_uid")
@@ -124,9 +124,9 @@ func (m *member) updateTableName(table string) *member {
 	m.CreatedAt = field.NewTime(table, "created_at")
 	m.UpdatedAt = field.NewTime(table, "updated_at")
 	m.DeletedAt = field.NewTime(table, "deleted_at")
-	m.CreatedByID = field.NewString(table, "created_by_id")
-	m.UpdatedByID = field.NewString(table, "updated_by_id")
-	m.DeletedByID = field.NewString(table, "deleted_by_id")
+	m.CreatedById = field.NewField(table, "created_by_id")
+	m.UpdatedById = field.NewField(table, "updated_by_id")
+	m.DeletedById = field.NewField(table, "deleted_by_id")
 
 	m.fillFieldMap()
 
@@ -158,9 +158,9 @@ func (m *member) fillFieldMap() {
 	m.fieldMap["created_at"] = m.CreatedAt
 	m.fieldMap["updated_at"] = m.UpdatedAt
 	m.fieldMap["deleted_at"] = m.DeletedAt
-	m.fieldMap["created_by_id"] = m.CreatedByID
-	m.fieldMap["updated_by_id"] = m.UpdatedByID
-	m.fieldMap["deleted_by_id"] = m.DeletedByID
+	m.fieldMap["created_by_id"] = m.CreatedById
+	m.fieldMap["updated_by_id"] = m.UpdatedById
+	m.fieldMap["deleted_by_id"] = m.DeletedById
 
 }
 

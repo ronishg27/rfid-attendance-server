@@ -22,6 +22,7 @@ func SetupRoutes(r *gin.Engine, app *App) {
 	{
 		auth.POST("/login", handlers.AdminLoginHandler(app.Queries, app.AuthService))
 		auth.POST("/logout", middleware.JWTAuthMiddleware(), handlers.LogoutHandler())
+		auth.GET("/me", middleware.JWTAuthMiddleware(), handlers.MeHandler(app.Queries))
 	}
 
 	api.POST("/organizations", middleware.JWTAuthMiddleware(), handlers.RegisterOrganizationHandler(app.Queries))
@@ -31,16 +32,16 @@ func SetupRoutes(r *gin.Engine, app *App) {
 	{
 		// orgs.POST("/", handlers.RegisterOrganizationHandler)      // create org
 		orgs.POST("/:org_id/admins", handlers.RegisterAdminHandler(app.Queries, app.AdminRepo)) // add admin
-		orgs.GET("/", handlers.GetAllOrganizations(app.Queries))
-		orgs.GET("/:org_id", handlers.GetOrganizationByID(app.Queries))
-		orgs.DELETE("/:org_id", handlers.DeleteOrganization(app.Queries))
+		orgs.GET("/", handlers.GetAllOrganizations(app.Queries, app.OrgRepo))
+		orgs.GET("/:org_id", handlers.GetOrganizationByID(app.Queries, app.OrgRepo))
+		orgs.DELETE("/:org_id", handlers.DeleteOrganization(app.Queries, app.OrgRepo))
 	}
 
 	tenantRoutes := api.Group("/organization", middleware.JWTAuthMiddleware(), middleware.TenantMiddleware(app.Queries))
 	{
-		tenantRoutes.GET("/", handlers.GetRespectiveOrganization(app.Queries))
-		tenantRoutes.PUT("/", handlers.UpdateOrganizationHandler(app.Queries))
-		tenantRoutes.GET("/admins", handlers.GetAllOrgAdmins(app.Queries))
+		tenantRoutes.GET("/", handlers.GetRespectiveOrganization(app.Queries, app.OrgRepo))
+		tenantRoutes.PUT("/", handlers.UpdateOrganizationHandler(app.Queries, app.OrgRepo))
+		tenantRoutes.GET("/admins", handlers.GetAllOrgAdmins(app.Queries, app.AdminRepo))
 	}
 
 	api.DELETE("/db/reset", handlers.ResetDBHandler(app.Queries))

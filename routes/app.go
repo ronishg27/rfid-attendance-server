@@ -13,6 +13,8 @@ type App struct {
 	Queries     *db.Queries
 	AdminRepo   repo.AdminRepository
 	AuthService services.AuthService
+	OrgRepo     repo.OrganizationRepository
+	MemberRepo  repo.MemberRepository
 
 	// Add other repositories here in the future:
 	// UserRepo    repo.UserRepository
@@ -23,6 +25,8 @@ type App struct {
 func NewApp(queries *db.Queries) *App {
 	// First, create the repositories
 	adminRepo := repo.NewAdminRepository()
+	orgRepo := repo.NewOrganizationRepository()
+	memberRepo := repo.NewMemberRepository()
 
 	// Then, create services that depend on those repositories
 	authService := services.NewAuthService(adminRepo) // Inject the repo here
@@ -30,5 +34,7 @@ func NewApp(queries *db.Queries) *App {
 		Queries:     queries,
 		AdminRepo:   adminRepo, // Initialize all your repos here
 		AuthService: authService,
+		OrgRepo:     orgRepo,
+		MemberRepo:  memberRepo,
 	}
 }

@@ -25,7 +25,12 @@ func main() {
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:5174"},                   // list of allowed origins
+		AllowOrigins: []string{
+			"http://localhost:5173",
+			"http://localhost:5174",
+			"http://localhost:5175",
+		},
+		// list of allowed origins
 		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE"},            // allowed HTTP methods
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"}, // allowed headers
 		ExposeHeaders:    []string{"Content-Length", "Authorization"},         // expose headers

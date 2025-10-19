@@ -80,7 +80,7 @@ func AdminLoginHandler(queries *db.Queries, authService services.AuthService) gi
 		}
 
 		if err := c.ShouldBindJSON(&req); err != nil {
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "message": "Invalid request payload"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "message": "Invalid request payload", "status": false})
 			return
 		}
 
@@ -89,13 +89,13 @@ func AdminLoginHandler(queries *db.Queries, authService services.AuthService) gi
 			Where(aq.Email.Eq(req.Email)).First()
 
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Invalid Credentials"})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Invalid Credentials", "status": false})
 			return
 		}
 
 		// password check
 		if err := bcrypt.CompareHashAndPassword([]byte(admin.Password), []byte(req.Password)); err != nil {
-			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid Credentials"})
+			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid Credentials", "status": false})
 			return
 		}
 
@@ -112,7 +112,7 @@ func AdminLoginHandler(queries *db.Queries, authService services.AuthService) gi
 
 		// return if the admin is System Admin
 		if admin.Role == public.SysAdmin {
-			c.JSON(http.StatusOK, gin.H{"message": "login successful", "admin": admin})
+			c.JSON(http.StatusOK, gin.H{"message": "login successful", "admin": admin, "status": true})
 			return
 		}
 
@@ -122,19 +122,19 @@ func AdminLoginHandler(queries *db.Queries, authService services.AuthService) gi
 		org, err := oq.WithContext(c).
 			Where(oq.ID.Eq(orgId)).First()
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "status": false})
 			return
 		}
 
 		// setting schema to header
 		orgSchema := org.Schema
 		if orgSchema == "" {
-			c.JSON(http.StatusBadRequest, gin.H{"error": "Organization schema not found"})
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Organization schema not found", "status": false})
 			return
 		}
 		c.Header("X-tenant-ID", orgSchema)
 
-		c.JSON(http.StatusOK, gin.H{"message": "login successful", "admin": admin})
+		c.JSON(http.StatusOK, gin.H{"message": "login successful", "admin": admin, "status": true})
 	}
 }
 
@@ -144,6 +144,23 @@ func LogoutHandler() gin.HandlerFunc {
 		c.SetCookie("auth_token", "", -1, "/", "", false, true)
 		c.JSON(http.StatusOK, gin.H{"message": "logout successful",
 			"user_id": c.GetString("user_id"),
+			"status":  true,
 		})
+	}
+}
+
+func MeHandler(queries *db.Queries) gin.HandlerFunc {
+
+	return func(c *gin.Context) {
+		userId := utils.GetUserUuid(c)
+		aq := queries.Public.Admin
+
+		admin, err := aq.WithContext(c.Request.Context()).Where(aq.ID.Eq(userId)).First()
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Failed to fetch admin details", "status": false})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"admin": admin, "status": true})
 	}
 }

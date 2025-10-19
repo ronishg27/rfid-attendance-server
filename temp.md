@@ -3,7 +3,7 @@
 
 $env:GOOS="linux"
 $env:GOARCH="amd64"
-go build -o rfid_attendance
+go build -o build/rfid_attendance
 
 ```go 
 package mt_middlewares

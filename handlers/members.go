@@ -4,145 +4,160 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ronishg27/rfid_attendance/internal/models/tenant"
 	"github.com/ronishg27/rfid_attendance/internal/my_queries"
+	"github.com/ronishg27/rfid_attendance/repo"
+	"github.com/ronishg27/rfid_attendance/utils"
 )
 
-type MemberHandler struct {
-	RFID             string `json:"rfid_uid" binding:"required"`
-	Name             string `json:"name" binding:"required"`
-	Email            string `json:"email" binding:"required,email"`
-	Phone            string `json:"phone"`
-	Role             string `json:"role"`
-	Department       string `json:"department"`
-	ExpectedCheckIn  string `json:"expected_checkin"`
-	ExpectedCheckOut string `json:"expected_checkout"`
+func RegisterNewMemberHandler(memberRepo repo.MemberRepository) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the tenant query from the context
+		tq := c.MustGet("tenantQ").(*my_queries.Query)
+
+		// get member data from request
+
+		var member repo.MemberHandler
+		if err := c.ShouldBindJSON(&member); err != nil {
+			c.JSON(400, gin.H{"error": err.Error(), "status": false})
+			return
+		}
+
+		// explicitly checking if the rfid does not exist
+		if exists, err := memberRepo.GetMemberByRFID(c.Request.Context(), tq, member.RFID); err != nil || exists != nil {
+			c.JSON(400, gin.H{"error": "RFID already exists", "status": false})
+			return
+		}
+
+		userUUID := utils.GetUserUuid(c)
+		member.CreatedByID = &userUUID
+		newMember, err := memberRepo.CreateMember(c.Request.Context(), tq, &member)
+
+		if err != nil {
+			c.JSON(500, gin.H{"error": "Failed to Save member", "status": false})
+			return
+		}
+
+		c.JSON(201, gin.H{"message": "Member Saved successfully", "member": newMember, "status": true})
+	}
 }
 
-func RegisterNewMemberHandler(c *gin.Context) {
+func GetAllMembers(memberRepo repo.MemberRepository) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the tenant query from the context
+		tq := c.MustGet("tenantQ").(*my_queries.Query)
 
-	// Get the tenant query from the context
-	tq := c.MustGet("tenantQ").(*my_queries.Query)
+		members, err := memberRepo.GetAllOrgMembers(c.Request.Context(), tq)
+		if err != nil {
+			c.JSON(500, gin.H{"error": "Failed to fetch members", "status": false})
+			return
+		}
 
-	// get member data from request
-
-	var member MemberHandler
-	if err := c.ShouldBindJSON(&member); err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
-		return
+		c.JSON(http.StatusOK, gin.H{
+			"members": members,
+			"message": "Members fetched successfully",
+			"count":   len(members),
+			"status":  true,
+		})
 	}
-
-	// explicitly checking if the rfid does not exist
-	if exists, err := tq.Member.WithContext(c).Where(tq.Member.RFIDUID.Eq(member.RFID)).First(); err != nil || exists != nil {
-		c.JSON(400, gin.H{"error": "RFID already exists"})
-		return
-	}
-
-	newMember := tenant.Member{
-		RFIDUID:          member.RFID,
-		Name:             member.Name,
-		Email:            member.Email,
-		Phone:            member.Phone,
-		Role:             member.Role,
-		Department:       member.Department,
-		ExpectedCheckIn:  member.ExpectedCheckIn,
-		ExpectedCheckOut: member.ExpectedCheckOut,
-		CreatedByID:      c.GetString("user_id"),
-	}
-
-	if err := tq.Member.WithContext(c).Save(&newMember); err != nil {
-		c.JSON(500, gin.H{"error": "Failed to Save member"})
-		return
-	}
-
-	c.JSON(201, gin.H{"message": "Member Saved successfully", "member": newMember})
-}
-
-func GetAllMembers(c *gin.Context) {
-
-	// Get the tenant query from the context
-	tq := c.MustGet("tenantQ").(*my_queries.Query)
-
-	members, err := tq.Member.WithContext(c).Find()
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to fetch members"})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"members": members,
-		"message": "Members fetched successfully",
-	})
 
 }
 
-func GetMemberByID(c *gin.Context) {
-	// Get the tenant query from the context
-	tq := c.MustGet("tenantQ").(*my_queries.Query)
+func GetMemberByID(memberRepo repo.MemberRepository) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the tenant query from the context
+		tq := c.MustGet("tenantQ").(*my_queries.Query)
 
-	// Get the member ID from the URL parameters
-	memberID := c.Param("id")
+		// Get the member ID from the URL parameters
+		memberID := c.Param("id")
 
-	member, err := tq.Member.WithContext(c).Where(tq.Member.ID.Eq(memberID)).First()
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Member not found"})
-		return
+		// Validate the member ID
+		memberUUID, err := utils.StringToUUID(memberID)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid member ID", "status": false, "error": err.Error()})
+			return
+		}
+
+		member, err := memberRepo.GetMemberByID(c.Request.Context(), tq, memberUUID)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Member not found", "status": false, "error": err.Error()})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"member":  member,
+			"message": "Member fetched successfully",
+			"status":  true,
+		})
 	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"member":  member,
-		"message": "Member fetched successfully",
-	})
 }
 
-func UpdateMember(c *gin.Context) {
-	// Get the tenant query from the context
-	tq := c.MustGet("tenantQ").(*my_queries.Query)
+func UpdateMember(memberRepo repo.MemberRepository) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the tenant query from the context
+		tq := c.MustGet("tenantQ").(*my_queries.Query)
 
-	// Get the member ID from the URL parameters
-	memberID := c.Param("id")
+		// Get the member ID from the URL parameters
+		memberID := c.Param("id")
 
-	// Get the existing member
-	member, err := tq.Member.WithContext(c).Where(tq.Member.ID.Eq(memberID)).First()
-	if err != nil {
-		c.JSON(http.StatusNotFound, gin.H{"error": "Member not found"})
-		return
+		// Validate the member ID
+		memberUUID, err := utils.StringToUUID(memberID)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid member ID", "status": false, "error": err.Error()})
+			return
+		}
+
+		// Get the existing member
+		member, err := memberRepo.GetMemberByID(c.Request.Context(), tq, memberUUID)
+		if err != nil {
+			c.JSON(http.StatusNotFound, gin.H{"message": "Member not found", "error": err.Error(), "status": false})
+			return
+		}
+
+		// Bind the updated member data from the request
+		if err := c.ShouldBindJSON(&member); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "message": "Invalid member payload", "status": false})
+			return
+		}
+
+		// Save the updated member
+		err = memberRepo.UpdateMember(c.Request.Context(), tq, member)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to update member", "error": err.Error(), "status": false})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{
+			"member":  member,
+			"message": "Member updated successfully",
+			"status":  true,
+		})
 	}
-
-	// Bind the updated member data from the request
-	if err := c.ShouldBindJSON(&member); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error(), "message": "Invalid member payload"})
-		return
-	}
-
-	// Save the updated member
-	err = tq.Member.WithContext(c).Save(member)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update member"})
-		return
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"member":  member,
-		"message": "Member updated successfully",
-	})
 }
 
 // DeleteMember handles the deletion of a member
-func DeleteMember(c *gin.Context) {
-	// Get the tenant query from the context
-	tq := c.MustGet("tenantQ").(*my_queries.Query)
+func DeleteMember(memberRepo repo.MemberRepository) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// Get the tenant query from the context
+		tq := c.MustGet("tenantQ").(*my_queries.Query)
 
-	// Get the member ID from the URL parameters
-	memberID := c.Param("id")
+		// Get the member ID from the URL parameters
+		memberID := c.Param("id")
 
-	// Delete the member
-	info, err := tq.Member.WithContext(c).Where(tq.Member.ID.Eq(memberID)).Delete()
+		// Validate the member ID
+		memberUUID, err := utils.StringToUUID(memberID)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid member ID", "status": false, "error": err.Error()})
+			return
+		}
 
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete member"})
-		return
+		// Delete the member
+		err = memberRepo.DeleteMember(c.Request.Context(), tq, memberUUID)
+
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to delete member", "error": err.Error(), "status": false})
+			return
+		}
+
+		c.JSON(http.StatusOK, gin.H{"message": "Member deleted successfully", "status": true})
 	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "Member deleted successfully", "info": info})
 }

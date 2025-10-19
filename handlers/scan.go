@@ -14,13 +14,13 @@ func HandleRFIDScan(q *db.Queries) gin.HandlerFunc {
 		rfid := c.Query("rfid")
 		tq, err := q.Tenant(q.DB, tenantSchema)
 		if err != nil {
-			c.JSON(500, gin.H{"error": "failed to get tenant queries"})
+			c.JSON(500, gin.H{"message": "failed to get tenant queries", "error": err.Error(), "status": false})
 			return
 		}
 		log.Println(rfid)
 		m, e := tq.Member.Where(tq.Member.RFIDUID.Eq(rfid)).First()
 		if e != nil {
-			c.JSON(404, gin.H{"error": "member not found"})
+			c.JSON(404, gin.H{"message": "member not found"})
 			return
 		}
 		log.Println(m)

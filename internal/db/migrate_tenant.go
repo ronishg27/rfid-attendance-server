@@ -1,16 +1,16 @@
 package db
 
 import (
+	"context"
 	"fmt"
 	"log"
 
-	"github.com/gin-gonic/gin"
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
 	"github.com/ronishg27/rfid_attendance/internal/models/tenant"
 	"gorm.io/gorm"
 )
 
-func ProvisionTenant(queries *Queries, org *public.Organization, ctx *gin.Context) error {
+func ProvisionTenant(queries *Queries, org *public.Organization, ctx context.Context) error {
 	// begin transaction
 
 	err := queries.DB.Transaction(func(tx *gorm.DB) error {
