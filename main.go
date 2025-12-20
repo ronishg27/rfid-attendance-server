@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"time"
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
@@ -27,14 +28,13 @@ func main() {
 	r.Use(cors.New(cors.Config{
 		AllowOrigins: []string{
 			"http://localhost:5173",
-			"http://localhost:5174",
-			"http://localhost:5175",
 		},
 		// list of allowed origins
-		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE"},            // allowed HTTP methods
-		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization"}, // allowed headers
-		ExposeHeaders:    []string{"Content-Length", "Authorization"},         // expose headers
-		AllowCredentials: true,                                                // whether to allow credentials (cookies, authorization headers, etc.)
+		AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},                // allowed HTTP methods
+		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-Tenant-ID"}, // allowed headers
+		ExposeHeaders:    []string{"Content-Length", "Authorization"},                        // expose headers
+		AllowCredentials: true,                                                               // whether to allow credentials (cookies, authorization headers, etc.)
+		MaxAge:           12 * time.Hour,
 	}))
 
 	// r.Use(cors.Default())

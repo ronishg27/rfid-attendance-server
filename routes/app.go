@@ -10,11 +10,14 @@ import (
 // App holds all the dependencies for our application.
 // This makes it easy to pass them around and manage their lifetime.
 type App struct {
-	Queries     *db.Queries
-	AdminRepo   repo.AdminRepository
-	AuthService services.AuthService
-	OrgRepo     repo.OrganizationRepository
-	MemberRepo  repo.MemberRepository
+	Queries           *db.Queries
+	AdminRepo         repo.AdminRepository
+	AuthService       services.AuthService
+	OrgRepo           repo.OrganizationRepository
+	MemberRepo        repo.MemberRepository
+	AttendanceService services.AttendanceService
+	ScanLogRepo       repo.ScanLogRepo
+	ScanLogService    services.ScanLogService
 
 	// Add other repositories here in the future:
 	// UserRepo    repo.UserRepository
@@ -27,14 +30,21 @@ func NewApp(queries *db.Queries) *App {
 	adminRepo := repo.NewAdminRepository()
 	orgRepo := repo.NewOrganizationRepository()
 	memberRepo := repo.NewMemberRepository()
+	scanLogRepo := repo.NewScanLogRepo()
 
 	// Then, create services that depend on those repositories
 	authService := services.NewAuthService(adminRepo) // Inject the repo here
+
+	attendanceService := services.NewAttendanceService(queries)
+	scanLogService := services.NewScanLogService(scanLogRepo)
 	return &App{
-		Queries:     queries,
-		AdminRepo:   adminRepo, // Initialize all your repos here
-		AuthService: authService,
-		OrgRepo:     orgRepo,
-		MemberRepo:  memberRepo,
+		Queries:           queries,
+		AdminRepo:         adminRepo, // Initialize all your repos here
+		AuthService:       authService,
+		OrgRepo:           orgRepo,
+		MemberRepo:        memberRepo,
+		AttendanceService: attendanceService,
+		ScanLogRepo:       scanLogRepo,
+		ScanLogService:    scanLogService,
 	}
 }

@@ -409,3 +409,38 @@ func GenereateQuery( allModels []interface{}, outputPath string) {
 	g.Execute()
 }
 ```
+
+
+
+
+
+| Layer              | Purpose            |
+| ------------------ | ------------------ |
+| `db.Queries`       | Context + factory  |
+| `my_queries.Query` | Actual ORM queries |
+
+
+✅ How to use db.Queries and my_query.Query correctly (RULES)
+- Rule 1: Handlers accept `*db.Queries`
+
+	Why?
+	- Handlers decide which tenant
+	- They need access to Tenant() or Public
+
+- Rule 2: Services accept `*my_queries.Query`
+
+	Why?
+	- Services should not care how tenant was resolved
+	- They only execute business logic
+
+- Rule 3: Never pass `db.Queries` into repositories
+	
+	Repositories should be:
+	- deterministic
+	- schema-bound
+	- testable
+
+## Services vs repo
+- Services are the wrapper around repo
+- repos are layer around ORM, talk with database
+- Services contain business logic, 

@@ -27,8 +27,8 @@ func newAttendanceRecord(db *gorm.DB, opts ...gen.DOOption) attendanceRecord {
 
 	tableName := _attendanceRecord.attendanceRecordDo.TableName()
 	_attendanceRecord.ALL = field.NewAsterisk(tableName)
-	_attendanceRecord.ID = field.NewString(tableName, "id")
-	_attendanceRecord.MemberID = field.NewString(tableName, "member_id")
+	_attendanceRecord.ID = field.NewField(tableName, "id")
+	_attendanceRecord.MemberID = field.NewField(tableName, "member_id")
 	_attendanceRecord.CheckIn = field.NewTime(tableName, "check_in")
 	_attendanceRecord.CheckOut = field.NewTime(tableName, "check_out")
 	_attendanceRecord.Day = field.NewTime(tableName, "day")
@@ -45,8 +45,8 @@ type attendanceRecord struct {
 	attendanceRecordDo
 
 	ALL           field.Asterisk
-	ID            field.String
-	MemberID      field.String
+	ID            field.Field
+	MemberID      field.Field
 	CheckIn       field.Time
 	CheckOut      field.Time
 	Day           field.Time
@@ -69,8 +69,8 @@ func (a attendanceRecord) As(alias string) *attendanceRecord {
 
 func (a *attendanceRecord) updateTableName(table string) *attendanceRecord {
 	a.ALL = field.NewAsterisk(table)
-	a.ID = field.NewString(table, "id")
-	a.MemberID = field.NewString(table, "member_id")
+	a.ID = field.NewField(table, "id")
+	a.MemberID = field.NewField(table, "member_id")
 	a.CheckIn = field.NewTime(table, "check_in")
 	a.CheckOut = field.NewTime(table, "check_out")
 	a.Day = field.NewTime(table, "day")

@@ -7,6 +7,7 @@ import (
 
 	"github.com/ronishg27/rfid_attendance/internal/models/public"
 	"github.com/ronishg27/rfid_attendance/internal/models/tenant"
+	"github.com/ronishg27/rfid_attendance/utils"
 	"gorm.io/gorm"
 )
 
@@ -16,6 +17,20 @@ func ProvisionTenant(queries *Queries, org *public.Organization, ctx context.Con
 	err := queries.DB.Transaction(func(tx *gorm.DB) error {
 		txQueries := queries.WithTx(tx)
 		oq := txQueries.Public.Organization
+
+		// 0. check for email or schema existence
+		exists, err := oq.WithContext(ctx).Where(oq.Email.Eq(org.Email)).Or(oq.Schema.Eq(org.Schema)).First()
+		if err == nil && exists != nil {
+			if exists.Email == org.Email {
+				log.Printf("[ProvisionTenant] Organization with given email already exists")
+				return utils.ErrOrgEmailExists
+
+			} else {
+				log.Printf("[ProvisionTenant] Organization with given schema already exists")
+				return utils.ErrOrgSchemaExists
+			}
+
+		}
 		// 1. Insert org into public.organizations
 		if err := oq.WithContext(ctx).Create(org); err != nil {
 			log.Printf("[ProvisionTenant] Failed to create organization: %v", err)

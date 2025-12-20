@@ -15,7 +15,13 @@ func SetupRoutes(r *gin.Engine, app *App) {
 	})
 
 	// rfid scan
-	api.POST("/scan", handlers.HandleRFIDScan(app.Queries))
+
+	api.POST("/scan", handlers.HandleRFIDScan(app.Queries, &app.AttendanceService, app.ScanLogService))
+	api.GET("/scan/logs",
+		middleware.JWTAuthMiddleware(),
+		middleware.TenantMiddleware(app.Queries),
+		handlers.GetAllScanLogs(app.Queries, app.ScanLogService),
+	)
 
 	// 🟢 Auth
 	auth := api.Group("/auth")
@@ -47,12 +53,16 @@ func SetupRoutes(r *gin.Engine, app *App) {
 	api.DELETE("/db/reset", handlers.ResetDBHandler(app.Queries))
 
 	// 🟢 Tenant routes (org-admin)
-	// tenant := api.Group("",
-	// 	middleware.JWTAuthMiddleware(),
-	// 	middleware.TenantMiddleware(queries),
-	// )
-	// {
-	// tenant.GET("/members", handlers.ListMembersHandler)
-	// tenant.POST("/members", handlers.CreateMemberHandler)
-	// }
+	tenant := api.Group("/tenant",
+		middleware.JWTAuthMiddleware(),
+		middleware.TenantMiddleware(app.Queries),
+	)
+	{
+		tenant.GET("/members", handlers.GetAllMembers(app.MemberRepo))
+		tenant.POST("/members", handlers.RegisterNewMemberHandler(app.MemberRepo))
+		tenant.GET("/members/:id", handlers.GetMemberByID(app.MemberRepo))
+		tenant.PUT("/members/:id", handlers.UpdateMember(app.MemberRepo))
+		tenant.DELETE("/members/:id", handlers.DeleteMember(app.MemberRepo))
+	}
+
 }

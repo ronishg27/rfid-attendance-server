@@ -23,11 +23,12 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 		}
 		// tenantID := c.GetHeader("X-Tenant-ID")
 		var tenantID string
-
+		var tenantSchema string
 		if roleStr == string(public.SysAdmin) {
 			tenantID = c.Query("orgId")
+			tenantSchema = c.Query("orgSchema")
 			log.Println(tenantID)
-			if tenantID == "" {
+			if tenantID == "" || tenantSchema == "" {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "orgId query parameter is required for system admin"})
 				c.Abort()
 				return
@@ -56,7 +57,7 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 		tenantIDParsed, err := uuid.Parse(tenantID)
 		if err != nil {
 			if roleStr == string(public.SysAdmin) {
-				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid org_id"})
+				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid orgId"})
 			} else {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid X-Tenant-ID"})
 			}
@@ -66,8 +67,12 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 
 		oq := queries.Public.Organization
 		// Look up tenant schema
+		// TODO: remove lookup through tenantSchema in the production
+		// NOTE: OR on schema is TEMPORARY and ONLY for local testing.
+		// MUST be removed before production.
+
 		org, err := oq.WithContext(c).
-			Where(oq.ID.Eq(tenantIDParsed)).
+			Where(oq.ID.Eq(tenantIDParsed)).Or(oq.Schema.Eq(tenantSchema)).
 			First()
 		if err != nil {
 			c.JSON(http.StatusNotFound, gin.H{"error": "tenant not found"})
@@ -76,13 +81,20 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 		}
 
 		// Create tenant query object
-		tenantQ, err := queries.Tenant(queries.DB, org.Schema)
+		tenantQ, tx, err := queries.Tenant(org.Schema)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to set tenant schema"})
 			c.Abort()
 			return
 		}
+		defer func() {
+			if r := recover(); r != nil {
+				tx.Rollback()
+				panic(r)
+			}
+		}()
 
+		defer tx.Rollback()
 		// Inject into context
 		c.Set("tenantQ", tenantQ)
 		c.Set("tenantID", org.ID)
@@ -90,6 +102,13 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 		log.Println(org.ID)
 
 		c.Next()
+		if c.IsAborted() || c.Writer.Status() >= 400 {
+			return // deferred rollback will execute
+		}
+
+		if err := tx.Commit().Error; err != nil {
+			log.Println("tx commit failed:", err)
+		}
 	}
 }
 
@@ -97,6 +116,5 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 
 tenantQ := c.MustGet("tenantQ").(*db.TenantQueries)
 tenantQ.Member.Create(&tenant.Member{...})
-
 
 */

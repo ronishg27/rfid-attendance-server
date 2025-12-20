@@ -38,7 +38,11 @@ func RegisterOrganizationHandler(queries *db.Queries) gin.HandlerFunc {
 		userId := utils.GetUserUuid(c)
 
 		if userId == uuid.Nil {
-			c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid user ID", "status": false, "error": "invalid user id"})
+			c.JSON(http.StatusBadRequest, gin.H{
+				"message": "Invalid user ID",
+				"status":  false,
+				"error":   "invalid user id",
+			})
 			return
 		}
 
@@ -51,6 +55,17 @@ func RegisterOrganizationHandler(queries *db.Queries) gin.HandlerFunc {
 
 		// ✅ Delegate schema creation + migration to ProvisionTenant
 		if err := db.ProvisionTenant(queries, org, c); err != nil {
+			// if dup, ok := utils.ParseUniqueConstraintError(err); ok {
+			// 	c.JSON(http.StatusConflict, gin.H{
+			// 		"message": dup.Message,
+			// 		"field":   dup.Field,
+			// 		"detail":  dup.Detail,
+			// 		"status":  false,
+			// 		"error":   dup.Error(),
+			// 	})
+			// 	return
+			// }
+
 			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Failed to provision organization", "status": false})
 			return
 		}
@@ -67,15 +82,22 @@ func RegisterOrganizationHandler(queries *db.Queries) gin.HandlerFunc {
 // system admin endpoint
 func GetAllOrganizations(queries *db.Queries, orgRepo repo.OrganizationRepository) gin.HandlerFunc {
 	return func(c *gin.Context) {
-
+		log.Println("Fetching all organizations")
 		orgs, err := orgRepo.GetAllOrganizations(c.Request.Context(), queries)
 		if err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error(), "message": "Failed to retrieve organizations", "status": false})
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error":   err.Error(),
+				"message": "Failed to retrieve organizations",
+				"status":  false})
 			return
 		}
 		log.Println(orgs)
 		log.Println(len(orgs))
-		c.JSON(http.StatusOK, gin.H{"organizations": orgs, "message": "Organizations retrieved successfully", "count": len(orgs), "status": true})
+		c.JSON(http.StatusOK, gin.H{
+			"organizations": orgs,
+			"message":       "Organizations retrieved successfully",
+			"count":         len(orgs),
+			"status":        true})
 	}
 }
 
@@ -86,11 +108,17 @@ func GetOrganizationByID(queries *db.Queries, orgRepo repo.OrganizationRepositor
 
 		org, err := orgRepo.GetOrganizationByID(c.Request.Context(), queries, orgUUID)
 		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"message": "Organization not found", "error": err.Error(), "status": false})
+			c.JSON(http.StatusNotFound, gin.H{
+				"message": "Organization not found",
+				"error":   err.Error(),
+				"status":  false})
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"organization": org, "message": "Organization retrieved successfully", "status": true})
+		c.JSON(http.StatusOK, gin.H{
+			"organization": org,
+			"message":      "Organization retrieved successfully",
+			"status":       true})
 	}
 }
 
@@ -101,11 +129,18 @@ func GetRespectiveOrganization(queries *db.Queries, orgRepo repo.OrganizationRep
 
 		org, err := orgRepo.GetOrganizationBySchema(c.Request.Context(), queries, tenantSchema)
 		if err != nil {
-			c.JSON(http.StatusNotFound, gin.H{"message": "Organization not found", "status": false, "error": err.Error()})
+			c.JSON(http.StatusNotFound, gin.H{
+				"message": "Organization not found",
+				"status":  false,
+				"error":   err.Error(),
+			})
 			return
 		}
 
-		c.JSON(http.StatusOK, gin.H{"organization": org, "message": "Organization retrieved successfully", "status": true})
+		c.JSON(http.StatusOK, gin.H{
+			"organization": org,
+			"message":      "Organization retrieved successfully",
+			"status":       true})
 	}
 }
 func UpdateOrganizationHandler(queries *db.Queries, orgRepo repo.OrganizationRepository) gin.HandlerFunc {

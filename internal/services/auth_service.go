@@ -34,13 +34,13 @@ func (s *authService) LoginAdmin(ctx context.Context, queries *db.Queries, email
 	admin, err := s.adminRepo.GetAdminByEmail(ctx, queries, email)
 	if err != nil {
 		// Use a generic error message for security (don't reveal if email exists)
-		return "", nil, errors.New("Invalid credentials")
+		return "", nil, errors.New("invalid credentials")
 	}
 
 	// 2. Compare password using bcrypt
 	err = bcrypt.CompareHashAndPassword([]byte(admin.Password), []byte(password))
 	if err != nil {
-		return "", nil, errors.New("Invalid credentials")
+		return "", nil, errors.New("invalid credentials")
 	}
 
 	// 3. Generate JWT token

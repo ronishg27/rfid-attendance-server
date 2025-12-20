@@ -13,9 +13,9 @@ import (
 
 func JWTAuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-
+		log.Println("Entering JWTAuthMiddleware") // Debug log
 		tokenStr, err := c.Cookie("auth_token")
-
+		// log.Println("Auth token from cookie:", tokenStr) // Debug log
 		if err != nil {
 			log.Println("Error retrieving auth token:", err)
 		}
@@ -72,6 +72,7 @@ func JWTAuthMiddleware() gin.HandlerFunc {
 		}
 		c.Set("role", role)
 
+		log.Println("Authenticated user ID:", userID, "with role:", role) // Debug log
 		c.Next()
 	}
 }

@@ -1,10 +1,14 @@
 package tenant
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 type AttendanceRecord struct {
-	ID       string     `gorm:"primaryKey;type:uuid;default:gen_random_uuid()" json:"id"`
-	MemberID string     `gorm:"index;not null" json:"member_id"`
+	ID       uuid.UUID  `gorm:"primaryKey;type:uuid;default:gen_random_uuid()" json:"id"`
+	MemberID uuid.UUID  `gorm:"index;not null" json:"member_id"`
 	CheckIn  *time.Time `json:"check_in,omitempty"`
 	CheckOut *time.Time `json:"check_out,omitempty"`
 	Day      time.Time  `gorm:"type:date;not null" json:"day"`

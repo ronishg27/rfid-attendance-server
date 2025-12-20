@@ -27,7 +27,7 @@ func newScanLog(db *gorm.DB, opts ...gen.DOOption) scanLog {
 
 	tableName := _scanLog.scanLogDo.TableName()
 	_scanLog.ALL = field.NewAsterisk(tableName)
-	_scanLog.ID = field.NewString(tableName, "id")
+	_scanLog.ID = field.NewField(tableName, "id")
 	_scanLog.RFIDUID = field.NewString(tableName, "rf_id_uid")
 	_scanLog.DeviceID = field.NewString(tableName, "device_id")
 	_scanLog.ScannedAt = field.NewTime(tableName, "scanned_at")
@@ -42,7 +42,7 @@ type scanLog struct {
 	scanLogDo
 
 	ALL        field.Asterisk
-	ID         field.String
+	ID         field.Field
 	RFIDUID    field.String
 	DeviceID   field.String
 	ScannedAt  field.Time
@@ -63,7 +63,7 @@ func (s scanLog) As(alias string) *scanLog {
 
 func (s *scanLog) updateTableName(table string) *scanLog {
 	s.ALL = field.NewAsterisk(table)
-	s.ID = field.NewString(table, "id")
+	s.ID = field.NewField(table, "id")
 	s.RFIDUID = field.NewString(table, "rf_id_uid")
 	s.DeviceID = field.NewString(table, "device_id")
 	s.ScannedAt = field.NewTime(table, "scanned_at")
