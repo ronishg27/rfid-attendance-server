@@ -18,6 +18,7 @@ type App struct {
 	AttendanceService services.AttendanceService
 	ScanLogRepo       repo.ScanLogRepo
 	ScanLogService    services.ScanLogService
+	MemberService     services.MemberService
 
 	// Add other repositories here in the future:
 	// UserRepo    repo.UserRepository
@@ -37,6 +38,7 @@ func NewApp(queries *db.Queries) *App {
 
 	attendanceService := services.NewAttendanceService(queries)
 	scanLogService := services.NewScanLogService(scanLogRepo)
+	memberService := services.NewMemberService(memberRepo)
 	return &App{
 		Queries:           queries,
 		AdminRepo:         adminRepo, // Initialize all your repos here
@@ -46,5 +48,6 @@ func NewApp(queries *db.Queries) *App {
 		AttendanceService: attendanceService,
 		ScanLogRepo:       scanLogRepo,
 		ScanLogService:    scanLogService,
+		MemberService:     memberService,
 	}
 }

@@ -8,7 +8,6 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/ronishg27/rfid_attendance/internal/models/public"
 	"github.com/ronishg27/rfid_attendance/internal/models/tenant"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -37,6 +36,7 @@ func newMember(db *gorm.DB, opts ...gen.DOOption) member {
 	_member.IsActive = field.NewBool(tableName, "is_active")
 	_member.Department = field.NewString(tableName, "department")
 	_member.Status = field.NewString(tableName, "status")
+	_member.OrganizationId = field.NewField(tableName, "organization_id")
 	_member.ExpectedCheckIn = field.NewString(tableName, "expected_check_in")
 	_member.ExpectedCheckOut = field.NewString(tableName, "expected_check_out")
 	_member.CreatedAt = field.NewTime(tableName, "created_at")
@@ -45,23 +45,6 @@ func newMember(db *gorm.DB, opts ...gen.DOOption) member {
 	_member.CreatedById = field.NewField(tableName, "created_by_id")
 	_member.UpdatedById = field.NewField(tableName, "updated_by_id")
 	_member.DeletedById = field.NewField(tableName, "deleted_by_id")
-	_member.CreatedBy = memberBelongsToCreatedBy{
-		db: db.Session(&gorm.Session{}),
-
-		RelationField: field.NewRelation("CreatedBy", "public.Admin"),
-	}
-
-	_member.UpdatedBy = memberBelongsToUpdatedBy{
-		db: db.Session(&gorm.Session{}),
-
-		RelationField: field.NewRelation("UpdatedBy", "public.Admin"),
-	}
-
-	_member.DeletedBy = memberBelongsToDeletedBy{
-		db: db.Session(&gorm.Session{}),
-
-		RelationField: field.NewRelation("DeletedBy", "public.Admin"),
-	}
 
 	_member.fillFieldMap()
 
@@ -81,6 +64,7 @@ type member struct {
 	IsActive         field.Bool
 	Department       field.String
 	Status           field.String
+	OrganizationId   field.Field
 	ExpectedCheckIn  field.String
 	ExpectedCheckOut field.String
 	CreatedAt        field.Time
@@ -89,11 +73,6 @@ type member struct {
 	CreatedById      field.Field
 	UpdatedById      field.Field
 	DeletedById      field.Field
-	CreatedBy        memberBelongsToCreatedBy
-
-	UpdatedBy memberBelongsToUpdatedBy
-
-	DeletedBy memberBelongsToDeletedBy
 
 	fieldMap map[string]field.Expr
 }
@@ -119,6 +98,7 @@ func (m *member) updateTableName(table string) *member {
 	m.IsActive = field.NewBool(table, "is_active")
 	m.Department = field.NewString(table, "department")
 	m.Status = field.NewString(table, "status")
+	m.OrganizationId = field.NewField(table, "organization_id")
 	m.ExpectedCheckIn = field.NewString(table, "expected_check_in")
 	m.ExpectedCheckOut = field.NewString(table, "expected_check_out")
 	m.CreatedAt = field.NewTime(table, "created_at")
@@ -143,7 +123,7 @@ func (m *member) GetFieldByName(fieldName string) (field.OrderExpr, bool) {
 }
 
 func (m *member) fillFieldMap() {
-	m.fieldMap = make(map[string]field.Expr, 20)
+	m.fieldMap = make(map[string]field.Expr, 18)
 	m.fieldMap["id"] = m.ID
 	m.fieldMap["name"] = m.Name
 	m.fieldMap["email"] = m.Email
@@ -153,6 +133,7 @@ func (m *member) fillFieldMap() {
 	m.fieldMap["is_active"] = m.IsActive
 	m.fieldMap["department"] = m.Department
 	m.fieldMap["status"] = m.Status
+	m.fieldMap["organization_id"] = m.OrganizationId
 	m.fieldMap["expected_check_in"] = m.ExpectedCheckIn
 	m.fieldMap["expected_check_out"] = m.ExpectedCheckOut
 	m.fieldMap["created_at"] = m.CreatedAt
@@ -161,269 +142,16 @@ func (m *member) fillFieldMap() {
 	m.fieldMap["created_by_id"] = m.CreatedById
 	m.fieldMap["updated_by_id"] = m.UpdatedById
 	m.fieldMap["deleted_by_id"] = m.DeletedById
-
 }
 
 func (m member) clone(db *gorm.DB) member {
 	m.memberDo.ReplaceConnPool(db.Statement.ConnPool)
-	m.CreatedBy.db = db.Session(&gorm.Session{Initialized: true})
-	m.CreatedBy.db.Statement.ConnPool = db.Statement.ConnPool
-	m.UpdatedBy.db = db.Session(&gorm.Session{Initialized: true})
-	m.UpdatedBy.db.Statement.ConnPool = db.Statement.ConnPool
-	m.DeletedBy.db = db.Session(&gorm.Session{Initialized: true})
-	m.DeletedBy.db.Statement.ConnPool = db.Statement.ConnPool
 	return m
 }
 
 func (m member) replaceDB(db *gorm.DB) member {
 	m.memberDo.ReplaceDB(db)
-	m.CreatedBy.db = db.Session(&gorm.Session{})
-	m.UpdatedBy.db = db.Session(&gorm.Session{})
-	m.DeletedBy.db = db.Session(&gorm.Session{})
 	return m
-}
-
-type memberBelongsToCreatedBy struct {
-	db *gorm.DB
-
-	field.RelationField
-}
-
-func (a memberBelongsToCreatedBy) Where(conds ...field.Expr) *memberBelongsToCreatedBy {
-	if len(conds) == 0 {
-		return &a
-	}
-
-	exprs := make([]clause.Expression, 0, len(conds))
-	for _, cond := range conds {
-		exprs = append(exprs, cond.BeCond().(clause.Expression))
-	}
-	a.db = a.db.Clauses(clause.Where{Exprs: exprs})
-	return &a
-}
-
-func (a memberBelongsToCreatedBy) WithContext(ctx context.Context) *memberBelongsToCreatedBy {
-	a.db = a.db.WithContext(ctx)
-	return &a
-}
-
-func (a memberBelongsToCreatedBy) Session(session *gorm.Session) *memberBelongsToCreatedBy {
-	a.db = a.db.Session(session)
-	return &a
-}
-
-func (a memberBelongsToCreatedBy) Model(m *tenant.Member) *memberBelongsToCreatedByTx {
-	return &memberBelongsToCreatedByTx{a.db.Model(m).Association(a.Name())}
-}
-
-func (a memberBelongsToCreatedBy) Unscoped() *memberBelongsToCreatedBy {
-	a.db = a.db.Unscoped()
-	return &a
-}
-
-type memberBelongsToCreatedByTx struct{ tx *gorm.Association }
-
-func (a memberBelongsToCreatedByTx) Find() (result *public.Admin, err error) {
-	return result, a.tx.Find(&result)
-}
-
-func (a memberBelongsToCreatedByTx) Append(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Append(targetValues...)
-}
-
-func (a memberBelongsToCreatedByTx) Replace(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Replace(targetValues...)
-}
-
-func (a memberBelongsToCreatedByTx) Delete(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Delete(targetValues...)
-}
-
-func (a memberBelongsToCreatedByTx) Clear() error {
-	return a.tx.Clear()
-}
-
-func (a memberBelongsToCreatedByTx) Count() int64 {
-	return a.tx.Count()
-}
-
-func (a memberBelongsToCreatedByTx) Unscoped() *memberBelongsToCreatedByTx {
-	a.tx = a.tx.Unscoped()
-	return &a
-}
-
-type memberBelongsToUpdatedBy struct {
-	db *gorm.DB
-
-	field.RelationField
-}
-
-func (a memberBelongsToUpdatedBy) Where(conds ...field.Expr) *memberBelongsToUpdatedBy {
-	if len(conds) == 0 {
-		return &a
-	}
-
-	exprs := make([]clause.Expression, 0, len(conds))
-	for _, cond := range conds {
-		exprs = append(exprs, cond.BeCond().(clause.Expression))
-	}
-	a.db = a.db.Clauses(clause.Where{Exprs: exprs})
-	return &a
-}
-
-func (a memberBelongsToUpdatedBy) WithContext(ctx context.Context) *memberBelongsToUpdatedBy {
-	a.db = a.db.WithContext(ctx)
-	return &a
-}
-
-func (a memberBelongsToUpdatedBy) Session(session *gorm.Session) *memberBelongsToUpdatedBy {
-	a.db = a.db.Session(session)
-	return &a
-}
-
-func (a memberBelongsToUpdatedBy) Model(m *tenant.Member) *memberBelongsToUpdatedByTx {
-	return &memberBelongsToUpdatedByTx{a.db.Model(m).Association(a.Name())}
-}
-
-func (a memberBelongsToUpdatedBy) Unscoped() *memberBelongsToUpdatedBy {
-	a.db = a.db.Unscoped()
-	return &a
-}
-
-type memberBelongsToUpdatedByTx struct{ tx *gorm.Association }
-
-func (a memberBelongsToUpdatedByTx) Find() (result *public.Admin, err error) {
-	return result, a.tx.Find(&result)
-}
-
-func (a memberBelongsToUpdatedByTx) Append(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Append(targetValues...)
-}
-
-func (a memberBelongsToUpdatedByTx) Replace(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Replace(targetValues...)
-}
-
-func (a memberBelongsToUpdatedByTx) Delete(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Delete(targetValues...)
-}
-
-func (a memberBelongsToUpdatedByTx) Clear() error {
-	return a.tx.Clear()
-}
-
-func (a memberBelongsToUpdatedByTx) Count() int64 {
-	return a.tx.Count()
-}
-
-func (a memberBelongsToUpdatedByTx) Unscoped() *memberBelongsToUpdatedByTx {
-	a.tx = a.tx.Unscoped()
-	return &a
-}
-
-type memberBelongsToDeletedBy struct {
-	db *gorm.DB
-
-	field.RelationField
-}
-
-func (a memberBelongsToDeletedBy) Where(conds ...field.Expr) *memberBelongsToDeletedBy {
-	if len(conds) == 0 {
-		return &a
-	}
-
-	exprs := make([]clause.Expression, 0, len(conds))
-	for _, cond := range conds {
-		exprs = append(exprs, cond.BeCond().(clause.Expression))
-	}
-	a.db = a.db.Clauses(clause.Where{Exprs: exprs})
-	return &a
-}
-
-func (a memberBelongsToDeletedBy) WithContext(ctx context.Context) *memberBelongsToDeletedBy {
-	a.db = a.db.WithContext(ctx)
-	return &a
-}
-
-func (a memberBelongsToDeletedBy) Session(session *gorm.Session) *memberBelongsToDeletedBy {
-	a.db = a.db.Session(session)
-	return &a
-}
-
-func (a memberBelongsToDeletedBy) Model(m *tenant.Member) *memberBelongsToDeletedByTx {
-	return &memberBelongsToDeletedByTx{a.db.Model(m).Association(a.Name())}
-}
-
-func (a memberBelongsToDeletedBy) Unscoped() *memberBelongsToDeletedBy {
-	a.db = a.db.Unscoped()
-	return &a
-}
-
-type memberBelongsToDeletedByTx struct{ tx *gorm.Association }
-
-func (a memberBelongsToDeletedByTx) Find() (result *public.Admin, err error) {
-	return result, a.tx.Find(&result)
-}
-
-func (a memberBelongsToDeletedByTx) Append(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Append(targetValues...)
-}
-
-func (a memberBelongsToDeletedByTx) Replace(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Replace(targetValues...)
-}
-
-func (a memberBelongsToDeletedByTx) Delete(values ...*public.Admin) (err error) {
-	targetValues := make([]interface{}, len(values))
-	for i, v := range values {
-		targetValues[i] = v
-	}
-	return a.tx.Delete(targetValues...)
-}
-
-func (a memberBelongsToDeletedByTx) Clear() error {
-	return a.tx.Clear()
-}
-
-func (a memberBelongsToDeletedByTx) Count() int64 {
-	return a.tx.Count()
-}
-
-func (a memberBelongsToDeletedByTx) Unscoped() *memberBelongsToDeletedByTx {
-	a.tx = a.tx.Unscoped()
-	return &a
 }
 
 type memberDo struct{ gen.DO }

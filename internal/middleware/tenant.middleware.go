@@ -26,9 +26,9 @@ func TenantMiddleware(queries *db.Queries) gin.HandlerFunc {
 		var tenantSchema string
 		if roleStr == string(public.SysAdmin) {
 			tenantID = c.Query("orgId")
+			log.Println("tenant id: ", tenantID) // debug log
 			tenantSchema = c.Query("orgSchema")
-			log.Println(tenantID)
-			if tenantID == "" || tenantSchema == "" {
+			if tenantID == "" && tenantSchema == "" {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "orgId query parameter is required for system admin"})
 				c.Abort()
 				return

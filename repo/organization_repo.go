@@ -35,8 +35,12 @@ type OrganizationCreateRequest struct {
 	Address    string
 }
 
-func (r *organizationRepo) RegisterOrganization(ctx context.Context, queries *db.Queries, orgUUID uuid.UUID, req OrganizationCreateRequest) (*public.Organization, error) {
-
+func (r *organizationRepo) RegisterOrganization(
+	ctx context.Context,
+	queries *db.Queries,
+	orgUUID uuid.UUID,
+	req OrganizationCreateRequest,
+) (*public.Organization, error) {
 	org := &public.Organization{
 		Name:    req.Name,
 		Email:   req.Email,

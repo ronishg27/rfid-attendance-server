@@ -9,7 +9,7 @@ import (
 )
 
 type MemberRepository interface {
-	CreateMember(ctx context.Context, tq *my_queries.Query, member *MemberHandler) (*tenant.Member, error)
+	CreateMember(ctx context.Context, tq *my_queries.Query, member *tenant.Member) (*tenant.Member, error)
 	GetMemberByRFID(ctx context.Context, tq *my_queries.Query, rfid string) (*tenant.Member, error)
 	GetAllOrgMembers(ctx context.Context, tq *my_queries.Query) ([]*tenant.Member, error)
 	GetMemberByID(ctx context.Context, tq *my_queries.Query, memberID uuid.UUID) (*tenant.Member, error)
@@ -23,35 +23,24 @@ func NewMemberRepository() MemberRepository {
 	return &memberRepository{}
 }
 
-type MemberHandler struct {
-	RFID             string     `json:"rfid_uid" binding:"required"`
-	Name             string     `json:"name" binding:"required"`
-	Email            string     `json:"email" binding:"required,email"`
-	Phone            string     `json:"phone"`
-	Role             string     `json:"role"`
-	Department       string     `json:"department"`
-	ExpectedCheckIn  string     `json:"expected_checkin"`
-	ExpectedCheckOut string     `json:"expected_checkout"`
-	CreatedByID      *uuid.UUID `json:"-"`
-}
+func (r *memberRepository) CreateMember(ctx context.Context, tq *my_queries.Query, member *tenant.Member) (*tenant.Member, error) {
 
-func (r *memberRepository) CreateMember(ctx context.Context, tq *my_queries.Query, member *MemberHandler) (*tenant.Member, error) {
+	// newMember := &tenant.Member{
+	// 	RFIDUID:          member.RFID,
+	// 	Name:             member.Name,
+	// 	Email:            member.Email,
+	// 	Phone:            member.Phone,
+	// 	Role:             member.Role,
+	// 	Department:       member.Department,
+	// 	ExpectedCheckIn:  member.ExpectedCheckIn,
+	// 	ExpectedCheckOut: member.ExpectedCheckOut,
+	// 	CreatedById:      (member.CreatedByID),
+	// }
+	// member.CreatedBy = nil // To avoid foreign key constraint issues during creation
 
-	newMember := &tenant.Member{
-		RFIDUID:          member.RFID,
-		Name:             member.Name,
-		Email:            member.Email,
-		Phone:            member.Phone,
-		Role:             member.Role,
-		Department:       member.Department,
-		ExpectedCheckIn:  member.ExpectedCheckIn,
-		ExpectedCheckOut: member.ExpectedCheckOut,
-		CreatedById:      (member.CreatedByID),
-	}
+	err := tq.Member.WithContext(ctx).Create(member)
 
-	err := tq.Member.WithContext(ctx).Create(newMember)
-
-	return newMember, err
+	return member, err
 }
 
 func (r *memberRepository) GetMemberByRFID(ctx context.Context, tq *my_queries.Query, rfid string) (*tenant.Member, error) {

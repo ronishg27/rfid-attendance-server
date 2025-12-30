@@ -1,36 +1,53 @@
 package handlers
 
 import (
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"github.com/ronishg27/rfid_attendance/handlers/dto"
 	"github.com/ronishg27/rfid_attendance/internal/my_queries"
+	"github.com/ronishg27/rfid_attendance/internal/services"
 	"github.com/ronishg27/rfid_attendance/repo"
 	"github.com/ronishg27/rfid_attendance/utils"
 )
 
-func RegisterNewMemberHandler(memberRepo repo.MemberRepository) gin.HandlerFunc {
+type MemberHandler struct {
+	RFID             string     `json:"rfid_uid" binding:"required"`
+	Name             string     `json:"name" binding:"required"`
+	Email            string     `json:"email" binding:"required,email"`
+	Phone            string     `json:"phone"`
+	Role             string     `json:"role"`
+	Department       string     `json:"department"`
+	ExpectedCheckIn  string     `json:"expected_checkin"`
+	ExpectedCheckOut string     `json:"expected_checkout"`
+	CreatedByID      *uuid.UUID `json:"-"`
+}
+
+func RegisterNewMemberHandler(memberService services.MemberService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// Get the tenant query from the context
 		tq := c.MustGet("tenantQ").(*my_queries.Query)
 
 		// get member data from request
 
-		var member repo.MemberHandler
+		var member dto.RegisterMemberDTO
 		if err := c.ShouldBindJSON(&member); err != nil {
 			c.JSON(400, gin.H{"error": err.Error(), "status": false})
 			return
 		}
 
 		// explicitly checking if the rfid does not exist
-		if exists, err := memberRepo.GetMemberByRFID(c.Request.Context(), tq, member.RFID); err != nil || exists != nil {
+		if exists, err := memberService.GetMemberByRFID(c.Request.Context(), tq, member.RFIDUID); err != nil && exists != nil {
 			c.JSON(400, gin.H{"error": "RFID already exists", "status": false})
 			return
 		}
 
 		userUUID := utils.GetUserUuid(c)
-		member.CreatedByID = &userUUID
-		newMember, err := memberRepo.CreateMember(c.Request.Context(), tq, &member)
+		log.Println("createdBy: ", userUUID)
+		member.CreatedById = userUUID
+		newMember, err := memberService.RegisterMember(c.Request.Context(), tq, member, member.OrganizationId)
 
 		if err != nil {
 			c.JSON(500, gin.H{"error": "Failed to Save member", "status": false})

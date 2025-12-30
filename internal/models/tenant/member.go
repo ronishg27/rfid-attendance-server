@@ -4,7 +4,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ronishg27/rfid_attendance/internal/models/public"
 )
 
 type Member struct {
@@ -18,6 +17,8 @@ type Member struct {
 	Department string    `json:"department"`
 	Status     string    `gorm:"default:active" json:"status"`
 
+	OrganizationId uuid.UUID `gorm:"type:uuid;index" json:"organization_id"`
+
 	ExpectedCheckIn  string `json:"expected_checkin"`  // "09:00"
 	ExpectedCheckOut string `json:"expected_checkout"` // "17:00"
 
@@ -25,11 +26,11 @@ type Member struct {
 	UpdatedAt time.Time `gorm:"autoUpdateTime" json:"updated_at"`
 	DeletedAt time.Time `gorm:"autoDeleteTime" json:"deleted_at"`
 
-	CreatedById *uuid.UUID `gorm:"type:uuid;index" json:"-"`
-	UpdatedById *uuid.UUID `gorm:"type:uuid;index" json:"-"`
-	DeletedById *uuid.UUID `gorm:"type:uuid;index" json:"-"`
+	CreatedById *uuid.UUID `gorm:"type:uuid;index" json:"created_by_id,omitempty"`
+	UpdatedById *uuid.UUID `gorm:"type:uuid;index" json:"updated_by_id,omitempty"`
+	DeletedById *uuid.UUID `gorm:"type:uuid;index" json:"deleted_by_id,omitempty"`
 
-	CreatedBy *public.Admin `gorm:"foreignKey:CreatedById;references:ID" json:"created_by,omitempty"`
-	UpdatedBy *public.Admin `gorm:"foreignKey:UpdatedById;references:ID" json:"updated_by,omitempty"`
-	DeletedBy *public.Admin `gorm:"foreignKey:DeletedById;references:ID" json:"deleted_by,omitempty"`
+	// CreatedBy *public.Admin `gorm:"foreignKey:CreatedById;references:ID" json:"created_by,omitempty"`
+	// UpdatedBy *public.Admin `gorm:"foreignKey:UpdatedById;references:ID" json:"updated_by,omitempty"`
+	// DeletedBy *public.Admin `gorm:"foreignKey:DeletedById;references:ID" json:"deleted_by,omitempty"`
 }

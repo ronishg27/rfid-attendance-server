@@ -5,4 +5,4 @@ todo*.*
 dockfile*.*
 *.exe
 ./temp.md
-temp.md
+temp*.md

@@ -13,7 +13,7 @@ import (
 
 func JWTAuthMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		log.Println("Entering JWTAuthMiddleware") // Debug log
+		// log.Println("Entering JWTAuthMiddleware") // Debug log
 		tokenStr, err := c.Cookie("auth_token")
 		// log.Println("Auth token from cookie:", tokenStr) // Debug log
 		if err != nil {
@@ -25,7 +25,7 @@ func JWTAuthMiddleware() gin.HandlerFunc {
 			return
 		}
 
-		log.Println("Token:", tokenStr)
+		//	log.Println("Token:", tokenStr) // Debug log
 
 		token, err := jwt.Parse(tokenStr, func(token *jwt.Token) (any, error) {
 			// Validate signing method

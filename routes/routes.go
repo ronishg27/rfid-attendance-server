@@ -59,7 +59,7 @@ func SetupRoutes(r *gin.Engine, app *App) {
 	)
 	{
 		tenant.GET("/members", handlers.GetAllMembers(app.MemberRepo))
-		tenant.POST("/members", handlers.RegisterNewMemberHandler(app.MemberRepo))
+		tenant.POST("/members", handlers.RegisterNewMemberHandler(app.MemberService))
 		tenant.GET("/members/:id", handlers.GetMemberByID(app.MemberRepo))
 		tenant.PUT("/members/:id", handlers.UpdateMember(app.MemberRepo))
 		tenant.DELETE("/members/:id", handlers.DeleteMember(app.MemberRepo))

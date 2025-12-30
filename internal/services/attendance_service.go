@@ -39,7 +39,11 @@ func (s *attendanceService) ProcessScan(
 	memberID uuid.UUID,
 	scanTime time.Time,
 	loc *time.Location,
-) (*tenant.AttendanceRecord, ScanResult, error) {
+) (
+	*tenant.AttendanceRecord,
+	ScanResult,
+	error,
+) {
 
 	// TODO: consider all the edge cases like late check-in, early check-out, multiple scans etc.
 	// today := scanTime.Truncate(24 * time.Hour)
