@@ -11,7 +11,7 @@ import (
 	"github.com/ronishg27/rfid_attendance/internal/services"
 )
 
-func HandleRFIDScan(q *db.Queries, attendanceSvc *services.AttendanceService, scanLogSvc services.ScanLogService) gin.HandlerFunc {
+func HandleRFIDScan(q *db.Queries, attendanceSvc services.AttendanceService, scanLogSvc services.ScanLogService) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		// extract tenant schema and rfid from query params
 		tenantSchema := c.Query("tenant_schema")
@@ -23,7 +23,6 @@ func HandleRFIDScan(q *db.Queries, attendanceSvc *services.AttendanceService, sc
 		}
 
 		tq, tx, err := q.Tenant(tenantSchema)
-		defer tx.Rollback()
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"message": "failed to get tenant queries",
@@ -37,37 +36,33 @@ func HandleRFIDScan(q *db.Queries, attendanceSvc *services.AttendanceService, sc
 
 		scanTime := time.Now()
 
-		// TODO: move member lookup and attendance processing to service layer
 		// lookup member by rfid
 		member, e := tq.Member.
 			Where(tq.Member.RFIDUID.Eq(rfid)).
 			First()
 		if e != nil {
 			// log the unrecognized scan
-			scanLogSvc.LogScan(c.Request.Context(), tq, rfid, scanTime, c.ClientIP(), false)
+			if logErr := scanLogSvc.LogScan(c.Request.Context(), tq, rfid, scanTime, c.ClientIP(), false); logErr != nil {
+				log.Printf("Failed to log unrecognized scan: %v", logErr)
+			}
 			c.JSON(http.StatusNotFound, gin.H{
 				"status":  false,
 				"message": "member not found",
 			})
 			return
 		}
-		// log successful scan
-
-		scanLogSvc.LogScan(c.Request.Context(), tq, rfid, scanTime, c.ClientIP(), true)
-		log.Println(member)
 
 		// process attendance scan
-
-		attendanceSercvice := *attendanceSvc
-		attendanceRecord, scanResult, err := attendanceSercvice.ProcessScan(
+		attendanceRecord, scanResult, err := attendanceSvc.ProcessScan(
 			c.Request.Context(),
 			tq,
 			member.ID,
 			scanTime,
-			time.Local, //later org timezone
+			time.Local, // TODO: use org timezone
 		)
 
 		if err != nil {
+			tx.Rollback()
 			c.JSON(http.StatusInternalServerError, gin.H{
 				"status":  false,
 				"message": "failed to process scan",
@@ -75,6 +70,12 @@ func HandleRFIDScan(q *db.Queries, attendanceSvc *services.AttendanceService, sc
 			})
 			return
 		}
+
+		// log successful scan
+		if logErr := scanLogSvc.LogScan(c.Request.Context(), tq, rfid, scanTime, c.ClientIP(), true); logErr != nil {
+			log.Printf("Failed to log recognized scan: %v", logErr)
+		}
+
 		tx.Commit()
 		c.JSON(http.StatusOK, gin.H{
 			"message":   "RFID scan received",

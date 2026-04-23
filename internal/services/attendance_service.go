@@ -70,7 +70,7 @@ func (s *attendanceService) ProcessScan(
 			CheckIn:  &scanTime,
 			Status:   "present",
 		}
-		return rec, ScanCheckIn, tA.WithContext(ctx).Create(attendance)
+		return rec, ScanCheckIn, tA.WithContext(ctx).Create(rec)
 	}
 	// if check-in exists but no check-out, set check-out
 

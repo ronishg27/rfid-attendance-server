@@ -16,7 +16,7 @@ func SetupRoutes(r *gin.Engine, app *App) {
 
 	// rfid scan
 
-	api.POST("/scan", handlers.HandleRFIDScan(app.Queries, &app.AttendanceService, app.ScanLogService))
+	api.POST("/scan", handlers.HandleRFIDScan(app.Queries, app.AttendanceService, app.ScanLogService))
 	api.GET("/scan/logs",
 		middleware.JWTAuthMiddleware(),
 		middleware.TenantMiddleware(app.Queries),
@@ -58,11 +58,23 @@ func SetupRoutes(r *gin.Engine, app *App) {
 		middleware.TenantMiddleware(app.Queries),
 	)
 	{
+		// Members
 		tenant.GET("/members", handlers.GetAllMembers(app.MemberRepo))
 		tenant.POST("/members", handlers.RegisterNewMemberHandler(app.MemberService))
 		tenant.GET("/members/:id", handlers.GetMemberByID(app.MemberRepo))
 		tenant.PUT("/members/:id", handlers.UpdateMember(app.MemberRepo))
 		tenant.DELETE("/members/:id", handlers.DeleteMember(app.MemberRepo))
+
+		// Attendance Records
+		tenant.GET("/attendance/date-range", handlers.GetAttendanceByDateRange(app.AttendanceRepo))
+		tenant.GET("/attendance/member/:member_id", handlers.GetAttendanceByMember(app.AttendanceRepo))
+		tenant.GET("/attendance/date", handlers.GetAttendanceByDate(app.AttendanceRepo))
+
+		// Attendance Reports & Summaries
+		tenant.GET("/reports/member-summary/:member_id", handlers.GetMemberAttendanceSummary(app.AttendanceReportService))
+		tenant.GET("/reports/daily-summary", handlers.GetDailySummary(app.AttendanceReportService))
+		tenant.GET("/reports/attendance-trend", handlers.GetAttendanceTrend(app.AttendanceReportService))
+		tenant.GET("/reports/member-detailed/:member_id", handlers.GetMemberDetailedReport(app.AttendanceReportService))
 	}
 
 }

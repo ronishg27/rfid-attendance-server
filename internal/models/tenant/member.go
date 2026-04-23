@@ -8,7 +8,7 @@ import (
 
 type Member struct {
 	ID         uuid.UUID `gorm:"primaryKey;type:uuid;default:gen_random_uuid()" json:"id"`
-	Name       string    `json:"name" `
+	Name       string    `json:"name"`
 	Email      string    `gorm:"uniqueIndex;not null" json:"email"`
 	RFIDUID    string    `gorm:"uniqueIndex;not null" json:"rfid_uid"`
 	Phone      string    `json:"phone"`
